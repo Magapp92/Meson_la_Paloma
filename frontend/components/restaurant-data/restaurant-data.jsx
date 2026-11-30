@@ -35,7 +35,7 @@ const RESTAURANT = Object.freeze({
     sameAs: SOCIAL_LINKS.map( social => social.href )
 })
 
-/* Escribe los datos en un <script type="application/ld+json">. Cambiamos "<" por su código <
+/* Escribe los datos en un <script type="application/ld+json">. Cambiamos "<" por su código Unicode (una barra invertida y u003c)
 para que ningún texto pueda cerrar la etiqueta script antes de tiempo */
 export const RestaurantData = () => {
 

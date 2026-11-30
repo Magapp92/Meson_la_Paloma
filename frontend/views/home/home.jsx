@@ -50,8 +50,9 @@ export const Home = () => {
                     <Button href={ROUTES.BOOKING} title="Ir a reservar mesa">Reservar mesa</Button>
                     <Button href={ROUTES.FOOD_MENU} variant="ghost" title="Ir a la carta">Ver la carta</Button>
                 </div>
-                {/* Tira de fotos: en fila en el ordenador y deslizable de lado en el móvil */}
-                <ul className="Hero-photos">
+                {/* Tira de fotos: en fila en el ordenador y deslizable de lado en el móvil.
+                tabIndex 0 deja llegar con el tabulador y moverla con las flechas; aria-label le da nombre */}
+                <ul className="Hero-photos" tabIndex={0} aria-label="Fotos del mesón">
                     { HERO_PHOTOS.map( photo =>
                         <li key={photo.src} className="Hero-photo">
                             <Image
@@ -70,7 +71,8 @@ export const Home = () => {
             sin recortar, y debajo el día y el nombre en texto para que se lea bien */}
             <section className="Container Experiences">
                 <h2 className="Experiences-title">Cada día, una experiencia</h2>
-                <ul className="Experiences-list">
+                {/* Deslizable de lado en el móvil: como la tira de fotos, se puede enfocar y tiene nombre */}
+                <ul className="Experiences-list" tabIndex={0} aria-label="Noches temáticas">
                     { THEMED_NIGHTS.map( night =>
                         <li key={night.name} className="Experiences-item">
                             <Image
