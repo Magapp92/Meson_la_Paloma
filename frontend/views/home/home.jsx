@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '@components/button/button.jsx'
 import { PartySizes } from '@components/party-sizes/party-sizes.jsx'
+import { RestaurantData } from '@components/restaurant-data/restaurant-data.jsx'
 import { CONTACT } from '@const/business.js'
 import { ROUTES } from '@const/routes.js'
 import { THEMED_NIGHTS } from '@const/themed-nights.js'
@@ -33,6 +34,8 @@ export const Home = () => {
 
     return (
         <main>
+            {/* Los datos del mesón para Google: no se ven en la página */}
+            <RestaurantData />
             {/* En la sección hero agrupamos el nombre del mesón en grande y a dos tonos, una frase corta,
             los botones para reservar y ver la carta y una tira de tres fotos */}
             <section className="Container Hero">
