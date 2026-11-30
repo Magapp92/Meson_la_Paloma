@@ -17,9 +17,12 @@ const fontText = Inter_Tight({
 })
 
 /* Título de la pestaña y descripción para Google de toda la web.
+metadataBase es la dirección de la web (SITE_URL del .env.local): con ella Next convierte las rutas como
+'/carta' en direcciones completas, que es lo que piden Google y las redes. Si falta, usamos la de local.
 El template completa el título de cada página: la carta pone "Carta" y se ve "Carta · Mesón La Paloma".
 El default es el título de la portada, a la que no se le aplica el template */
 export const metadata = {
+    metadataBase: new URL( process.env.SITE_URL || 'http://localhost:3000' ),
     title: {
         template: '%s · Mesón La Paloma',
         default: 'Mesón La Paloma · Cocina americana y mediterránea en Madrid'
