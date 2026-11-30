@@ -1,0 +1,35 @@
+
+/* SKIP LINK */
+
+/* Fuera de la vista mientras no tiene el foco: arriba a la izquierda, subido por encima del borde de la pantalla */
+.SkipLink{
+    padding: .75rem 1.25rem;
+    border-radius: 0 0 .75rem 0;
+
+    background-color: var(--accent);
+
+    font-weight: 700;
+    color: var(--bg);
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 100;
+
+    transform: translateY(-100%);
+}
+
+/* Al recibir el foco baja y se ve, con un contorno crema por dentro.
+   :focus y no :focus-visible: así aparece también si el foco le llega de otra forma que no sea el tabulador */
+.SkipLink:focus{
+    outline: 2px solid var(--text);
+    outline-offset: -4px;
+
+    transform: translateY(0);
+}
+
+/* El contenedor al que salta (#contenido) recibe el foco, pero no es algo que se pulse:
+   sin contorno, para que no se dibuje un recuadro alrededor de toda la página */
+.SkipLink-target:focus{
+    outline: none;
+}

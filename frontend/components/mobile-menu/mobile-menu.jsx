@@ -1,7 +1,7 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { NAV_LINKS, isActiveLink } from '@const/navigation.js'
@@ -15,7 +15,11 @@ export const MobileMenu = () => {
 
     const pathname = usePathname()
 
-    /* Mientras el menú está abierto: la página de debajo no hace scroll, la tecla Escape lo cierra
+    /* El botón y el panel, para mover el foco con el teclado */
+    const toggleRef = useRef( null )
+    const panelRef = useRef( null )
+
+    /* Mientras el menú está abierto: la página de debajo no hace scroll, el teclado se queda dentro del menú
     y, si la pantalla se ensancha hasta el tamaño de escritorio (al girar una tablet), se cierra solo.
     La función del return deshace todo al cerrarlo */
     useEffect(() => {
@@ -25,8 +29,28 @@ export const MobileMenu = () => {
         /* La misma media query que usa el CSS para mostrar el menú del móvil */
         const mobile = window.matchMedia('(max-width: 900px)')
 
-        const closeWithEscape = ( e ) => {
-            if (e.key === 'Escape') setIsOpen( false )
+        /* Escape cierra el menú y devuelve el foco al botón (el enlace que lo tenía desaparece al cerrar).
+        Tab da la vuelta entre el botón y los enlaces: así el foco no se va a la página tapada por el menú */
+        const handleKeys = ( e ) => {
+            if (e.key === 'Escape') {
+                setIsOpen( false )
+                toggleRef.current.focus()
+                return
+            }
+
+            if (e.key !== 'Tab') return
+
+            const focusables = [ toggleRef.current, ...panelRef.current.querySelectorAll('a') ]
+            const first = focusables[0]
+            const last = focusables[ focusables.length - 1 ]
+
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault()
+                last.focus()
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault()
+                first.focus()
+            }
         }
 
         /* Si la pantalla deja de cumplir la media query del móvil, cerramos */
@@ -35,12 +59,12 @@ export const MobileMenu = () => {
         }
 
         document.body.style.overflow = 'hidden'
-        document.addEventListener('keydown', closeWithEscape)
+        document.addEventListener('keydown', handleKeys)
         mobile.addEventListener('change', closeOnDesktop)
 
         return () => {
             document.body.style.overflow = ''
-            document.removeEventListener('keydown', closeWithEscape)
+            document.removeEventListener('keydown', handleKeys)
             mobile.removeEventListener('change', closeOnDesktop)
         }
     }, [isOpen])
@@ -58,6 +82,7 @@ export const MobileMenu = () => {
         <div className="MobileMenu">
             {/* Botón hamburguesa: tres líneas, la última corta y en mostaza. Al abrir el menú se convierte en una X */}
             <button
+                ref={toggleRef}
                 type="button"
                 className={`MobileMenu-toggle ${ isOpen ? 'isOpen' : '' }`}
                 aria-label={ isOpen ? 'Cerrar menú' : 'Abrir menú' }
@@ -71,7 +96,7 @@ export const MobileMenu = () => {
             </button>
             {/* En el panel agrupamos los enlaces grandes y numerados; solo existe mientras el menú está abierto */}
             { isOpen &&
-                <nav id="mobile-menu" className="MobileMenu-panel" aria-label="Principal">
+                <nav ref={panelRef} id="mobile-menu" className="MobileMenu-panel" aria-label="Principal">
                     <ol className="MobileMenu-list">
                         { NAV_LINKS.map( ( link, index ) => {
 
