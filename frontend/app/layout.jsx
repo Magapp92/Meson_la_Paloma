@@ -28,7 +28,17 @@ export const metadata = {
         template: '%s · Mesón La Paloma',
         default: 'Mesón La Paloma · Cocina americana y mediterránea en Madrid'
     },
-    description: 'Mesón familiar en Valdezarza, Madrid, con más de 20 años de historia. Cocina americana y mediterránea, menús y noches temáticas.'
+    description: 'Mesón familiar en Valdezarza, Madrid, con más de 20 años de historia. Cocina americana y mediterránea, menús y noches temáticas.',
+    /* Vista previa al compartir un enlace en WhatsApp o en redes (Open Graph). La imagen es app/opengraph-image.jpg:
+    Next la encuentra sola por su nombre. summary_large_image pide a X la vista previa con la imagen grande */
+    openGraph: {
+        siteName: 'Mesón La Paloma',
+        locale: 'es_ES',
+        type: 'website'
+    },
+    twitter: {
+        card: 'summary_large_image'
+    }
 }
 
 /* Layout raíz: Next lo pide obligatoriamente y envuelve todas las páginas.
