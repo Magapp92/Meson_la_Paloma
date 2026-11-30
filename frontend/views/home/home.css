@@ -93,8 +93,8 @@
     gap: 1.25rem;
 }
 
-/* Las dos listas que se deslizan de lado en el móvil se pueden enfocar con el tabulador (para moverlas con las flechas):
-   contorno mostaza al llegar con el teclado, como en los botones */
+/* Las dos listas que se deslizan de lado en el móvil se pueden enfocar con el tabulador (para moverlas con las flechas;
+   en el ordenador también son una parada, aunque no se deslicen): contorno mostaza al llegar con el teclado, como en los botones */
 .Hero-photos:focus-visible,
 .Experiences-list:focus-visible{
     outline: 2px solid var(--accent);

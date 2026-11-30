@@ -2,6 +2,7 @@
 import { CONTACT } from '@const/business.js'
 import { formatLongDate } from '@lib/format-date.js'
 import { getDays, toDayLabel } from '@lib/days.js'
+import { getInternalHeaders } from '@lib/internal-headers.js'
 import { CancelBooking } from './cancel-booking.jsx'
 import { EditBooking } from './edit-booking.jsx'
 import './manage-booking.css'
@@ -9,11 +10,12 @@ import './manage-booking.css'
 /* Pide a la API la reserva del código del enlace (GET /api/reservations/:token).
 cache 'no-store': se pide en cada visita, porque la reserva puede cambiar o cancelarse.
 encodeURIComponent: el código viene de la URL y se escribe tal cual en la dirección de la API.
+Lleva la clave interna (lib/internal-headers.js) para que la API no la cuente en su límite de lecturas.
 Devuelve { reservation } si la encuentra, { notFound: true } si la API contesta 404
 y { error: true } si no responde o contesta con otro error */
 const getReservation = async code => {
     try {
-        const res = await fetch( `${ process.env.API_URL }/reservations/${ encodeURIComponent( code ) }`, { cache: 'no-store' })
+        const res = await fetch( `${ process.env.API_URL }/reservations/${ encodeURIComponent( code ) }`, { headers: getInternalHeaders(), cache: 'no-store' })
 
         if ( res.status === 404 ) return { notFound: true }
         if ( !res.ok ) return { error: true }

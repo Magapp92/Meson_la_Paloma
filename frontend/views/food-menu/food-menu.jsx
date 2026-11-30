@@ -2,14 +2,16 @@
 import { BookingBand } from '@components/booking-band/booking-band.jsx'
 import { DishList } from '@components/dish-list/dish-list.jsx'
 import { CONTACT } from '@const/business.js'
+import { getInternalHeaders } from '@lib/internal-headers.js'
 import './food-menu.css'
 
 /* Pide la carta a la API (GET /api/menu) y devuelve la lista de categorías.
 Next guarda la respuesta y la vuelve a pedir como mucho cada hora (revalidate).
+Lleva la clave interna (lib/internal-headers.js) para que la API no la cuente en su límite de lecturas.
 Si la API no responde o contesta con error, devuelve null y la página muestra un aviso */
 const getMenu = async () => {
     try {
-        const res = await fetch( `${ process.env.API_URL }/menu`, { next: { revalidate: 3600 } })
+        const res = await fetch( `${ process.env.API_URL }/menu`, { headers: getInternalHeaders(), next: { revalidate: 3600 } })
 
         if ( !res.ok ) return null
 

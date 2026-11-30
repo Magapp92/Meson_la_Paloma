@@ -13,6 +13,15 @@ const app = express()
 No aporta nada al cliente y le dice a un atacante qué tecnología usamos */
 app.disable( 'x-powered-by' )
 
+/* Detrás de un proxy (el del proveedor donde se publique), req.ip sería la IP del proxy y no la del cliente,
+y el límite de peticiones contaría a todos los clientes juntos. TRUST_PROXY (en el .env) dice cuántos proxies
+hay delante: con 1, Express toma la IP del cliente de la cabecera X-Forwarded-For que pone ese proxy.
+Sin TRUST_PROXY (en local) no confiamos en esa cabecera: cualquiera podría inventársela.
+Solo aceptamos un número entero: cualquier otro valor se ignora */
+if ( /^\d+$/.test( process.env.TRUST_PROXY ?? '' ) ) {
+    app.set( 'trust proxy', Number( process.env.TRUST_PROXY ) )
+}
+
 /* Cabeceras de seguridad, a mano (sin instalar helmet: con estas dos nos basta).
 - X-Content-Type-Options: nosniff, en todas las respuestas: el navegador no intenta adivinar el tipo
   y trata cada respuesta como lo que dice ser (JSON), nunca como HTML o script.

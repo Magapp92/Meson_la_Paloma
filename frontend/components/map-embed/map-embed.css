@@ -95,7 +95,7 @@
 }
 
 /* Crédito de OpenStreetMap, pequeño en la esquina inferior derecha.
-   El fondo casi opaco (.9) para que el mapa claro de detrás no le quite contraste al texto */
+   El fondo casi opaco (.9) para que las partes más claras del mapa de detrás no le quiten contraste al texto */
 .MapEmbed-credit{
     padding: .2rem .5rem;
     border-radius: .375rem;

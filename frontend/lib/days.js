@@ -1,11 +1,14 @@
 
+import { getInternalHeaders } from '@lib/internal-headers.js'
+
 /* Pide a la API los días en los que se puede reservar (GET /api/days). Se usa en el servidor,
 en /reservar y en "Mi reserva".
 cache 'no-store': se pide en cada visita, porque la lista cambia con el día y la hora.
+Lleva la clave interna (lib/internal-headers.js) para que la API no la cuente en su límite de lecturas.
 Si la API no responde o contesta con error, devuelve null y la página muestra un aviso */
 export const getDays = async () => {
     try {
-        const res = await fetch( `${ process.env.API_URL }/days`, { cache: 'no-store' })
+        const res = await fetch( `${ process.env.API_URL }/days`, { headers: getInternalHeaders(), cache: 'no-store' })
 
         if ( !res.ok ) return null
 

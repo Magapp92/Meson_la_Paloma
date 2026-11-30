@@ -51,7 +51,8 @@ export const Home = () => {
                     <Button href={ROUTES.FOOD_MENU} variant="ghost" title="Ir a la carta">Ver la carta</Button>
                 </div>
                 {/* Tira de fotos: en fila en el ordenador y deslizable de lado en el móvil.
-                tabIndex 0 deja llegar con el tabulador y moverla con las flechas; aria-label le da nombre */}
+                tabIndex 0 deja llegar con el tabulador y, en el móvil, moverla con las flechas (en el ordenador
+                también es una parada del tabulador, aunque no se deslice); aria-label le da nombre */}
                 <ul className="Hero-photos" tabIndex={0} aria-label="Fotos del mesón">
                     { HERO_PHOTOS.map( photo =>
                         <li key={photo.src} className="Hero-photo">
