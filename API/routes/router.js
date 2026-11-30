@@ -4,6 +4,7 @@ const express = require( 'express' )
 const { getMenu } = require( '../controllers/menu' )
 const { getAvailability, getDays } = require( '../controllers/availability' )
 const { postReservation, getReservation, cancelReservation, updateReservation } = require( '../controllers/reservations' )
+const { runReminders } = require( '../controllers/reminders' )
 const { createReservationLimiter, changeReservationLimiter, readLimiter } = require( '../middlewares/rate-limit' )
 
 const router = express.Router()
@@ -45,6 +46,11 @@ router.route( '/reservations/:token' )
 Comparte el límite con modificar: los dos cuentan como cambios */
 router.route( '/reservations/:token/cancel' )
     .patch( changeReservationLimiter, cancelReservation )
+
+/* Lanzar los recordatorios desde un servicio de tareas programadas, con la clave interna.
+Lleva el límite de lecturas: la llamada con la clave no cuenta, y quien pruebe sin ella queda frenado */
+router.route( '/reminders/run' )
+    .post( readLimiter, runReminders )
 
 module.exports = {
     router
