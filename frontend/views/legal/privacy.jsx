@@ -37,6 +37,7 @@ export const Privacy = () => {
 
                 <h2 className="LegalPage-heading">Con quién los compartimos</h2>
                 <p className="LegalPage-text">Usamos dos servicios que tratan los datos por encargo nuestro y solo para lo que les pedimos: Brevo, que envía los correos de la reserva, y MongoDB Atlas, donde se guardan las reservas en servidores de París, dentro de la Unión Europea.</p>
+                <p className="LegalPage-text">La web y su servidor están alojados en dos servicios más: Vercel, una empresa de Estados Unidos que sirve las páginas de la web y, como cualquier alojamiento, recibe la dirección IP de quien la visita, y Render, que aloja el sistema de reservas en servidores de Frankfurt, dentro de la Unión Europea.</p>
                 <p className="LegalPage-text">Para evitar abusos, como muchas reservas seguidas desde el mismo sitio, la web anota durante un rato la dirección IP desde la que se reserva. No la guardamos con la reserva.</p>
 
                 <h2 className="LegalPage-heading">Tus derechos</h2>

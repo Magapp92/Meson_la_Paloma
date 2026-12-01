@@ -8,4 +8,4 @@ export const OWNER = Object.freeze({
 })
 
 /* Fecha de la última actualización de los textos legales, como se lee en la página */
-export const LEGAL_UPDATED = '27 de noviembre de 2026'
+export const LEGAL_UPDATED = '1 de diciembre de 2026'

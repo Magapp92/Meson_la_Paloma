@@ -121,7 +121,7 @@ describe( 'POST /api/reservations (postReservation)', () => {
         const saved = createdReservation()
         assert.ok( saved.privacyAcceptedAt instanceof Date )
         assert.ok( saved.privacyAcceptedAt.getTime() >= before && saved.privacyAcceptedAt.getTime() <= Date.now() )
-        assert.equal( saved.privacyPolicyVersion, '2026-11-27' )
+        assert.equal( saved.privacyPolicyVersion, '2026-12-01' )
         assert.equal( 'privacyAccepted' in saved, false )
     })
 
