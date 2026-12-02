@@ -1,0 +1,104 @@
+
+/* PANEL */
+
+/* TEXTOS COMUNES */
+
+/* Título de cada pantalla del panel, con la fuente de títulos */
+.PanelPage-title{
+    font-family: var(--font-title), sans-serif;
+    font-size: clamp(2rem, 6vw, 3rem);
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+/* Texto bajo el título, en gris claro */
+.PanelPage-text{
+    margin-top: .75rem;
+
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+
+/* ENTRAR */
+
+/* Pantalla de entrar: estrecha y con aire arriba, pensada primero para el móvil */
+.PanelLogin{
+    max-width: 28rem;
+    padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+/* El formulario: los campos uno debajo de otro y el botón al final, a su ancho */
+.PanelLogin-form{
+    margin-top: 1.5rem;
+
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+}
+
+/* El error en rojo, con una línea a la izquierda */
+.PanelLogin-error{
+    padding: .6rem .9rem;
+    border-left: .2rem solid var(--error);
+
+    color: var(--error);
+    line-height: 1.5;
+}
+
+/* Mientras se comprueba, el botón apagado y sin reaccionar */
+.PanelLogin-form .Button:disabled{
+    opacity: .6;
+    cursor: wait;
+}
+
+
+/* CAMPOS */
+
+/* Cada campo: el texto encima y la caja debajo, a todo el ancho */
+.PanelField{
+    width: 100%;
+
+    display: grid;
+    gap: .4rem;
+}
+
+/* Texto del campo, pequeño y en gris claro */
+.PanelField-label{
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+/* La caja de escribir: fondo oscuro, borde y esquinas redondeadas, como en el formulario de reserva */
+.PanelField-input{
+    width: 100%;
+    padding: .75rem .9rem;
+    border: 2px solid var(--border);
+    border-radius: .75rem;
+
+    background-color: var(--bg);
+
+    transition: border-color .2s;
+}
+.PanelField-input:hover{
+    border-color: var(--muted);
+}
+
+/* Al escribir, el borde en mostaza (sustituye al contorno del navegador) */
+.PanelField-input:focus{
+    border-color: var(--accent);
+    outline: none;
+}
+
+
+/* INICIO */
+
+/* Página principal del panel: con aire arriba y abajo, y el botón de salir separado del texto */
+.PanelHome{
+    padding-block: clamp(2rem, 6vw, 4rem);
+
+    display: grid;
+    justify-items: start;
+    gap: 1.5rem;
+}

@@ -1,0 +1,55 @@
+
+/* PANEL LAYOUT */
+
+/* La página ocupa al menos toda la pantalla: cabecera arriba y el contenido debajo */
+.PanelLayout{
+    min-height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+}
+
+
+/* CABECERA */
+
+/* Cabecera con la línea mostaza que la separa del contenido, como la de la web */
+.PanelLayout-header{
+    padding-block: .8rem;
+    border-bottom: 2px solid var(--accent);
+}
+
+/* El logo agrupa la imagen y la palabra "Panel" en una fila.
+   inline-flex: ocupa solo lo que mide, así la zona que se pulsa no llega hasta el otro lado */
+.PanelLayout-logo{
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+}
+
+/* El barril a su tamaño fijo: el reset pone las imágenes a todo el ancho y aquí no lo queremos */
+.PanelLayout-logoImg{
+    width: 3rem;
+    height: 3rem;
+}
+
+/* "Panel" en Anton, en mayúsculas y en mostaza */
+.PanelLayout-logoText{
+    font-family: var(--font-title), sans-serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    text-transform: uppercase;
+}
+
+/* Contorno mostaza visible al llegar con el teclado */
+.PanelLayout-logo:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+
+/* CONTENIDO */
+
+/* El contenido ocupa el resto de la pantalla */
+.PanelLayout-main{
+    flex: 1;
+}
