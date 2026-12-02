@@ -1,5 +1,5 @@
 
-/* Router con todos los endpoints de la API. Cuelgan de /api (lo pone index.js) */
+/* Router con todos los endpoints de la API. Cuelgan de /api (lo pone app.js) */
 const express = require( 'express' )
 const { getMenu } = require( '../controllers/menu' )
 const { getAvailability, getDays } = require( '../controllers/availability' )

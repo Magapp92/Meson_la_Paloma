@@ -2,7 +2,7 @@
 /* Controller de los recordatorios: lanzarlos desde fuera de la API.
 El temporizador (services/reminder-timer.js) los revisa cada hora mientras la API está encendida.
 Pero algunos alojamientos gratuitos "duermen" la API cuando no tiene visitas, y dormida no hay temporizador.
-Para eso está este endpoint: un servicio de tareas programadas (cron-job.org, por ejemplo) lo llama cada 30 minutos,
+Para eso está este endpoint: un servicio de tareas programadas (cron-job.org, por ejemplo) lo llama cada 14 minutos,
 y así los avisos salen igual (y, de paso, la API no llega a dormirse) */
 const { sendDueReminders } = require( '../services/reminders' )
 const { isInternalRequest } = require( '../middlewares/rate-limit' )
