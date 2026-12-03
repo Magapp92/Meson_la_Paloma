@@ -69,7 +69,8 @@ const readLimiter = createLimiter({
     skip: isInternalRequest
 })
 
-/* Exportamos los limitadores para el router, e isInternalRequest para sus tests */
+/* Exportamos los limitadores para el router, e isInternalRequest para el endpoint de los recordatorios
+(controllers/reminders.js) y para sus tests */
 module.exports = {
     createReservationLimiter,
     changeReservationLimiter,
