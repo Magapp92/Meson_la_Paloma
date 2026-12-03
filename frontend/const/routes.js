@@ -13,5 +13,6 @@ export const ROUTES = Object.freeze({
     COOKIES: '/cookies',
     /* El panel de la dueña: privado, fuera del menú y del sitemap */
     PANEL: '/panel',
-    PANEL_LOGIN: '/panel/entrar'
+    PANEL_LOGIN: '/panel/entrar',
+    PANEL_CLOSURES: '/panel/cierres'
 })

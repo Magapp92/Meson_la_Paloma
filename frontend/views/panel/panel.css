@@ -92,6 +92,80 @@
 }
 
 
+/* VOLVER */
+
+/* Enlace para volver al inicio del panel: grande y en mostaza, fácil de ver y de pulsar */
+.PanelBack{
+    padding-block: .5rem;
+
+    display: inline-block;
+
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+.PanelBack:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+
+/* CIERRES */
+
+/* Página de cierres: con aire arriba y abajo, el título algo separado del enlace de volver */
+.PanelClosures{
+    padding-block: clamp(1.5rem, 5vw, 3rem);
+
+    display: grid;
+    gap: 1.25rem;
+}
+
+/* El texto de "no hay cierres" o del aviso, más grande que en el resto de la web para que se lea bien */
+.PanelClosures .PanelPage-text{
+    font-size: 1.25rem;
+}
+
+/* Las tarjetas, una debajo de otra */
+.PanelClosures-list{
+    display: grid;
+    gap: 1rem;
+}
+
+/* Cada tarjeta: fondo algo más claro que la página, borde y esquinas redondeadas, con mucho aire dentro */
+.PanelClosure{
+    padding: 1.25rem 1.5rem;
+    border: 2px solid var(--border);
+    border-radius: 1rem;
+
+    background-color: var(--surface);
+
+    display: grid;
+    gap: .4rem;
+}
+
+/* Cuándo: lo más importante, grande y en crema */
+.PanelClosure-when{
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* Las horas: grande y en mostaza, para distinguirlas del día */
+.PanelClosure-hours{
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.3;
+}
+
+/* El motivo: algo más pequeño y en gris claro */
+.PanelClosure-reason{
+    font-size: 1.1rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+
 /* INICIO */
 
 /* Página principal del panel: con aire arriba y abajo, y el botón de salir separado del texto */
