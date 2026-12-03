@@ -166,6 +166,43 @@
 }
 
 
+/* CREAR UN CIERRE */
+
+/* El formulario por pasos: cada cosa debajo de la anterior, con bastante aire */
+.ClosureForm{
+    display: grid;
+    gap: 1.25rem;
+}
+
+/* En este formulario los textos de los campos y las cajas van más grandes que en el resto de la web */
+.ClosureForm .PanelField-label{
+    font-size: 1.15rem;
+}
+.ClosureForm .PanelField-input{
+    min-height: 3.5rem;
+
+    font-size: 1.2rem;
+}
+
+/* El error, también más grande */
+.ClosureForm .PanelLogin-error{
+    font-size: 1.15rem;
+}
+
+/* Los botones de abajo: en fila si caben y, si no, uno debajo de otro; más grandes que los de la web */
+.ClosureForm-actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.ClosureForm-actions .Button{
+    min-height: 3.5rem;
+    padding-inline: 2rem;
+
+    font-size: 1.15rem;
+}
+
+
 /* INICIO */
 
 /* Página principal del panel: con aire arriba y abajo, y el botón de salir separado del texto */
@@ -194,6 +231,9 @@
 
     display: grid;
     gap: .4rem;
+
+    text-align: left;
+    cursor: pointer;
 
     transition: background-color .2s;
 }
