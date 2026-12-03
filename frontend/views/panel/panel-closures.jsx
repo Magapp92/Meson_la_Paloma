@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { ROUTES } from '@const/routes.js'
 import { hasSession } from '@lib/admin-session.js'
 import { getInternalHeaders } from '@lib/internal-headers.js'
+import { describeClosure } from '@lib/closure-text.js'
 import './panel.css'
 
 /* Pide a la API los cierres que aún no han terminado (GET /api/admin/blocks), con la clave interna.
@@ -23,47 +24,8 @@ const getClosures = async () => {
     }
 }
 
-/* Un día 'AAAA-MM-DD' escrito en palabras: 'sábado 14 de noviembre'.
-Se lee en UTC solo como fecha, para que la zona horaria del servidor no cambie el día */
-const toWords = date => new Intl.DateTimeFormat( 'es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' } )
-    .format( new Date( `${ date }T00:00:00Z` ) )
-
-/* El día anterior a 'AAAA-MM-DD' */
-const previousDay = date => new Date( Date.parse( `${ date }T00:00:00Z` ) - 24 * 60 * 60 * 1000 ).toISOString().slice( 0, 10 )
-
-/* La primera letra en mayúscula: 'sábado…' → 'Sábado…' */
-const capitalize = text => text.charAt( 0 ).toUpperCase() + text.slice( 1 )
-
-/* Cómo se lee un cierre en la tarjeta: { when, hours }, dos líneas en palabras, sin fechas técnicas.
-El final del cierre es el primer momento en que se vuelve a abrir (ver API/models/schemas.js):
-- Días completos (empieza y acaba a las 00:00): el último día cerrado es el anterior al final.
-  'Del jueves 10 de agosto al martes 25 de agosto' + 'Todo el día', o un solo día + 'Todo el día'.
-- Unas horas de un mismo día: 'Sábado 14 de noviembre' + 'De 17:00 a 23:00'.
-- Cualquier otro caso: 'Desde el sábado 14 de noviembre a las 17:00' + 'hasta el domingo 15 de noviembre a las 12:00' */
-const describeClosure = ({ start, end }) => {
-    const [ startDate, startTime ] = start.split( ' ' )
-    const [ endDate, endTime ] = end.split( ' ' )
-
-    if ( startTime === '00:00' && endTime === '00:00' ) {
-        const lastDate = previousDay( endDate )
-        const when = lastDate === startDate
-            ? capitalize( toWords( startDate ) )
-            : `Del ${ toWords( startDate ) } al ${ toWords( lastDate ) }`
-
-        return { when, hours: 'Todo el día' }
-    }
-
-    if ( startDate === endDate ) {
-        return { when: capitalize( toWords( startDate ) ), hours: `De ${ startTime } a ${ endTime }` }
-    }
-
-    return {
-        when: `Desde el ${ toWords( startDate ) } a las ${ startTime }`,
-        hours: `hasta el ${ toWords( endDate ) } a las ${ endTime }`
-    }
-}
-
 /* Página de los cierres del panel: la lista de días y horas cerrados, cada uno en una tarjeta grande.
+Cada cierre se escribe en palabras con describeClosure (lib/closure-text.js).
 Lo primero es comprobar la sesión: sin ella, a la pantalla de entrar */
 export const PanelClosures = async () => {
 
