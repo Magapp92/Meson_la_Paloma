@@ -5,7 +5,9 @@ const { getMenu } = require( '../controllers/menu' )
 const { getAvailability, getDays } = require( '../controllers/availability' )
 const { postReservation, getReservation, cancelReservation, updateReservation } = require( '../controllers/reservations' )
 const { runReminders } = require( '../controllers/reminders' )
-const { createReservationLimiter, changeReservationLimiter, readLimiter } = require( '../middlewares/rate-limit' )
+const { getBlocks, postBlock, deleteBlock } = require( '../controllers/blocks' )
+const { fail } = require( '../controllers/http' )
+const { createReservationLimiter, changeReservationLimiter, readLimiter, isInternalRequest } = require( '../middlewares/rate-limit' )
 
 const router = express.Router()
 
@@ -51,6 +53,22 @@ router.route( '/reservations/:token/cancel' )
 Lleva el límite de lecturas: la llamada con la clave no cuenta, y quien pruebe sin ella queda frenado */
 router.route( '/reminders/run' )
     .post( readLimiter, runReminders )
+
+/* Las rutas del panel de la dueña (/api/admin/…). Solo con la clave interna: las llama el servidor de la web,
+que antes comprueba que la dueña ha entrado. Sin la clave, 401. Llevan el límite de lecturas delante:
+la llamada con la clave no cuenta, y quien pruebe sin ella queda frenado */
+const requireInternal = ( req, res, next ) => isInternalRequest( req ) ? next() : fail( res, 401, 'No autorizado' )
+
+router.use( '/admin', readLimiter, requireInternal )
+
+/* Los bloqueos: verlos y crear uno nuevo */
+router.route( '/admin/blocks' )
+    .get( getBlocks )
+    .post( postBlock )
+
+/* Un bloqueo: borrarlo */
+router.route( '/admin/blocks/:id' )
+    .delete( deleteBlock )
 
 module.exports = {
     router

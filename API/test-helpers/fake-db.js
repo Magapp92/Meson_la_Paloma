@@ -99,9 +99,20 @@ const Table = {
     find: ( filter, projection ) => query( () => store.tables.filter( doc => matches( doc, filter ) ).map( doc => project( doc, projection ) ) )
 }
 
-/* Los bloqueos: de momento solo se leen (find) */
+/* Los bloqueos: leerlos, crearlos y borrarlos */
 const Block = {
-    find: ( filter, projection ) => query( () => store.blocks.filter( doc => matches( doc, filter ) ).map( doc => project( doc, projection ) ) )
+    find: ( filter, projection ) => query( () => store.blocks.filter( doc => matches( doc, filter ) ).map( doc => project( doc, projection ) ) ),
+
+    create: async data => clone( insertBlock( withoutUndefined( data ) ) ),
+
+    deleteOne: async filter => {
+        const index = store.blocks.findIndex( item => matches( item, filter ) )
+        if ( index === -1 ) return { deletedCount: 0 }
+
+        store.blocks.splice( index, 1 )
+
+        return { deletedCount: 1 }
+    }
 }
 
 /* Guarda un bloqueo directamente en la base falsa, para preparar los casos de los tests */
