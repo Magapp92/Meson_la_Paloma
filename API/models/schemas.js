@@ -99,8 +99,39 @@ MongoDB revisa los TTL cada unos 60 segundos y borra los documentos vencidos él
 El recordatorio no se ve afectado: se envía antes de la reserva, y la reserva no se borra hasta que acaba su día */
 reservationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 })
 
+/* Schema de cada bloqueo: un tramo en el que el mesón no acepta reservas por la web (vacaciones, un evento…).
+start y end son un momento en hora de Madrid, como texto 'AAAA-MM-DD HH:MM'. Así se comparan con < y > igual que las horas
+de las reservas, y un bloqueo del día 10 es siempre del día 10, esté donde esté el servidor.
+- start: cuándo empieza el bloqueo.
+- end: cuándo se vuelve a abrir. Es el primer momento libre, no el último cerrado: unas vacaciones del 10 al 25 de agosto
+  van de '2026-08-10 00:00' a '2026-08-26 00:00', y un evento de 17:00 a 23:00 va de '… 17:00' a '… 23:00'.
+- reason (opcional): el motivo, para que la dueña lo reconozca en la lista ("Vacaciones", "Evento de Ana").
+- expiresAt: cuándo se borra solo, al empezar el día siguiente al del final (lo calcula la API, como en las reservas).
+timestamps añade createdAt y updatedAt solos */
+const blockSchema = new mongoose.Schema(
+    {
+        _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
+        start: { type: mongoose.Schema.Types.String, required: true, match: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/ },
+        end: { type: mongoose.Schema.Types.String, required: true, match: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/ },
+        reason: { type: mongoose.Schema.Types.String, trim: true, maxlength: 80, default: '' },
+        expiresAt: { type: mongoose.Schema.Types.Date, required: true }
+    },
+    {
+        collection: 'blocks',
+        timestamps: true,
+        versionKey: false
+    }
+)
+
+/* Índice para buscar rápido los bloqueos que aún no han terminado (los que tienen el final por delante) */
+blockSchema.index({ end: 1 })
+
+/* Índice TTL: borra cada bloqueo cuando llega su expiresAt, igual que las reservas */
+blockSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+
 module.exports = {
     menuCategorySchema,
     tableSchema,
-    reservationSchema
+    reservationSchema,
+    blockSchema
 }
