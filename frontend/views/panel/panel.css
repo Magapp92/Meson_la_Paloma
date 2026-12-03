@@ -176,3 +176,46 @@
     justify-items: start;
     gap: 1.5rem;
 }
+
+/* "¿Qué quieres hacer?", más grande que en el resto de la web para que se lea bien */
+.PanelHome .PanelPage-text{
+    font-size: 1.25rem;
+}
+
+/* Cada sección del panel: un botón grande a todo el ancho (como una tarjeta), con el borde mostaza
+   para que se vea que se puede pulsar */
+.PanelTile{
+    width: 100%;
+    padding: 1.5rem;
+    border: 2px solid var(--accent);
+    border-radius: 1rem;
+
+    background-color: var(--surface);
+
+    display: grid;
+    gap: .4rem;
+
+    transition: background-color .2s;
+}
+.PanelTile:hover{
+    background-color: var(--border);
+}
+.PanelTile:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* El nombre de la sección: grande, en mayúsculas y en mostaza */
+.PanelTile-title{
+    font-family: var(--font-title), sans-serif;
+    font-size: 1.8rem;
+    color: var(--accent);
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+/* Para qué sirve: una frase en crema, de buen tamaño */
+.PanelTile-text{
+    font-size: 1.15rem;
+    line-height: 1.4;
+}
