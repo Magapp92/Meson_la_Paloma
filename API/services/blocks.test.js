@@ -2,7 +2,7 @@
 No usan la base de datos: los bloqueos son datos inventados, con start y end como en la base */
 const { test, describe } = require( 'node:test' )
 const assert = require( 'node:assert/strict' )
-const { toMoment, isTimeBlocked } = require( './blocks' )
+const { toMoment, isTimeBlocked, removeBlockedDays } = require( './blocks' )
 
 /* Vacaciones del 10 al 25 de agosto: el 26 a las 00:00 se vuelve a abrir */
 const HOLIDAYS = { start: '2026-08-10 00:00', end: '2026-08-26 00:00' }
@@ -62,5 +62,42 @@ describe( 'isTimeBlocked', () => {
         /* A las 14:00, con 90 minutos acaba a las 15:30; con 4 horas acabaría a las 18:00, ya dentro del evento */
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '14:00', blocks: [ EVENT ] }), false )
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '14:00', blocks: [ EVENT ], durationMinutes: 240 }), true )
+    })
+})
+
+describe( 'removeBlockedDays', () => {
+
+    /* "Ahora": domingo 9 de agosto de 2026 a las 10:00 de Madrid */
+    const NOW = { date: '2026-08-09', time: '10:00' }
+
+    test( 'sin bloqueos, devuelve los mismos días', () => {
+        const days = [ '2026-08-09', '2026-08-11' ]
+
+        assert.deepEqual( removeBlockedDays({ days, now: NOW, blocks: [] }), days )
+    })
+
+    test( 'quita los días de unas vacaciones y deja los de antes y después', () => {
+        /* El 9 es domingo (abre a comer), el 10 lunes (cierra), del 11 al 25 vacaciones, el 26 miércoles abre */
+        const days = [ '2026-08-09', '2026-08-11', '2026-08-18', '2026-08-25', '2026-08-26' ]
+
+        assert.deepEqual( removeBlockedDays({ days, now: NOW, blocks: [ HOLIDAYS ] }), [ '2026-08-09', '2026-08-26' ] )
+    })
+
+    test( 'un evento solo por la tarde no quita el día: a comer se puede reservar', () => {
+        assert.deepEqual( removeBlockedDays({ days: [ '2026-11-14' ], now: NOW, blocks: [ EVENT ] }), [ '2026-11-14' ] )
+    })
+
+    test( 'un día bloqueado desde la hora de comer hasta el cierre sí se quita', () => {
+        const allDay = { start: '2026-11-14 12:00', end: '2026-11-15 00:00' }
+
+        assert.deepEqual( removeBlockedDays({ days: [ '2026-11-14' ], now: NOW, blocks: [ allDay ] }), [] )
+    })
+
+    test( 'hoy se quita si las horas que quedan (con la antelación mínima) están todas bloqueadas', () => {
+        /* Hoy domingo 9 a las 13:30: con 2 horas de antelación solo quedan 15:30, 15:45 y 16:00, y un bloqueo desde las 15:00 las tapa */
+        const now = { date: '2026-08-09', time: '13:30' }
+        const afternoon = { start: '2026-08-09 15:00', end: '2026-08-09 18:00' }
+
+        assert.deepEqual( removeBlockedDays({ days: [ '2026-08-09' ], now, blocks: [ afternoon ] }), [] )
     })
 })

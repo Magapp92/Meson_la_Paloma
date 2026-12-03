@@ -4,7 +4,7 @@ Como en availability.js, son funciones puras: reciben los datos y devuelven un r
 Los momentos se escriben como texto 'AAAA-MM-DD HH:MM' en hora de Madrid, igual que start y end de cada bloqueo
 (models/schemas.js). Con ese formato se comparan con < y > como si fueran números: el orden del texto es el orden en el tiempo */
 const { BOOKING_RULES } = require( './booking-rules' )
-const { toMinutes, parseDate } = require( './availability' )
+const { toMinutes, parseDate, getDaySlots } = require( './availability' )
 
 /* El momento que hay minutes minutos después del inicio del día date, como 'AAAA-MM-DD HH:MM'.
 Si los minutos pasan de medianoche, cambia de día: ( '2026-08-10', 1470 ) → '2026-08-11 00:30'.
@@ -30,7 +30,24 @@ const isTimeBlocked = ({ date, time, blocks, durationMinutes = BOOKING_RULES.dur
     return blocks.some( block => start < block.end && end > block.start )
 }
 
+/* Quita de una lista de días los que están bloqueados del todo: aquellos en los que ninguna hora de entrada se libra
+de los bloqueos. Un día con el evento solo por la tarde se queda (a comer sí se puede reservar).
+Hoy se mira solo con las horas que aún cumplen la antelación mínima, igual que getOpenDays en availability.js.
+- days: los días, 'AAAA-MM-DD' (los de getOpenDays).
+- now: el momento actual en Madrid, { date, time }.
+- blocks: los bloqueos */
+const removeBlockedDays = ({ days, now, blocks }) => {
+    if ( blocks.length === 0 ) return days
+
+    const minMinutesToday = toMinutes( now.time ) + BOOKING_RULES.minNoticeMinutes
+
+    return days.filter( date => getDaySlots( date ).some( time =>
+        ( date !== now.date || toMinutes( time ) >= minMinutesToday ) && !isTimeBlocked({ date, time, blocks })
+    ))
+}
+
 module.exports = {
     toMoment,
-    isTimeBlocked
+    isTimeBlocked,
+    removeBlockedDays
 }
