@@ -5,7 +5,7 @@ const { getMenu } = require( '../controllers/menu' )
 const { getAvailability, getDays } = require( '../controllers/availability' )
 const { postReservation, getReservation, cancelReservation, updateReservation } = require( '../controllers/reservations' )
 const { runReminders } = require( '../controllers/reminders' )
-const { getBlocks, postBlock, deleteBlock } = require( '../controllers/blocks' )
+const { getBlocks, postBlock, getAffectedReservations, deleteBlock } = require( '../controllers/blocks' )
 const { fail } = require( '../controllers/http' )
 const { createReservationLimiter, changeReservationLimiter, readLimiter, isInternalRequest } = require( '../middlewares/rate-limit' )
 
@@ -65,6 +65,11 @@ router.use( '/admin', readLimiter, requireInternal )
 router.route( '/admin/blocks' )
     .get( getBlocks )
     .post( postBlock )
+
+/* Las reservas que caerían dentro de un cierre, antes de crearlo (para avisar a la dueña).
+Va antes de /admin/blocks/:id para que "affected" no se tome como un id */
+router.route( '/admin/blocks/affected' )
+    .get( getAffectedReservations )
 
 /* Un bloqueo: borrarlo */
 router.route( '/admin/blocks/:id' )

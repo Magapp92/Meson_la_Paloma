@@ -7,7 +7,7 @@ const fake = require( '../test-helpers/fake-db' )
 
 /* Los dobles tienen que estar en require.cache antes de cargar el controller */
 fake.install()
-const { getBlocks, postBlock, deleteBlock } = require( './blocks' )
+const { getBlocks, postBlock, getAffectedReservations, deleteBlock } = require( './blocks' )
 
 beforeEach( () => {
     fake.resetDb()
@@ -77,6 +77,50 @@ describe( 'POST /api/admin/blocks (postBlock)', () => {
         })
 
         assert.equal( res.statusCode, 400 )
+    })
+})
+
+describe( 'GET /api/admin/blocks/affected (getAffectedReservations)', () => {
+
+    /* Guarda una reserva en la base falsa con sus datos de contacto */
+    const reserve = ( date, time, name, overrides = {} ) => fake.insertReservation({
+        date, time, name, partySize: 4, phone: '600111222', email: 'cliente@ejemplo.es', table: 1,
+        token: `${ date }${ time }`.replace( /\D/g, '' ).padEnd( 32, 'x' ),
+        ...overrides
+    })
+
+    test( 'devuelve las confirmadas que pisan el cierre, ordenadas y solo con los datos para llamar', async () => {
+        reserve( '2026-12-05', '21:00', 'Luis' )
+        reserve( '2026-12-05', '15:45', 'Ana' )
+        /* Acaba justo a las 17:00: no pisa el evento */
+        reserve( '2026-12-05', '15:30', 'Eva' )
+        /* Cancelada: no cuenta */
+        reserve( '2026-12-05', '20:00', 'Pepe', { status: 'cancelled' } )
+        /* Otro día: no cuenta */
+        reserve( '2026-12-06', '21:00', 'Marta' )
+
+        const { res } = await fake.callHandler( getAffectedReservations, { query: { start: '2026-12-05 17:00', end: '2026-12-05 23:00' } })
+
+        assert.equal( res.statusCode, 200 )
+        assert.deepEqual( res.body.data.map( reservation => reservation.name ), [ 'Ana', 'Luis' ] )
+        assert.deepEqual( Object.keys( res.body.data[ 0 ] ).sort(), [ 'date', 'name', 'partySize', 'phone', 'time' ] )
+    })
+
+    test( 'con varios días cuenta todos los días del tramo', async () => {
+        reserve( '2026-12-21', '14:00', 'Ana' )
+        reserve( '2026-12-27', '21:00', 'Luis' )
+        reserve( '2026-12-28', '14:00', 'Eva' )
+
+        const { res } = await fake.callHandler( getAffectedReservations, { query: { start: '2026-12-21 00:00', end: '2026-12-28 00:00' } })
+
+        assert.deepEqual( res.body.data.map( reservation => reservation.name ), [ 'Ana', 'Luis' ] )
+    })
+
+    test( 'con fechas mal escritas o al revés responde 400', async () => {
+        for ( const query of [ {}, { start: '2026-12-05', end: '2026-12-06' }, { start: '2026-12-05 23:00', end: '2026-12-05 17:00' } ] ) {
+            const { res } = await fake.callHandler( getAffectedReservations, { query } )
+            assert.equal( res.statusCode, 400 )
+        }
     })
 })
 

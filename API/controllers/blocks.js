@@ -2,8 +2,9 @@
 /* Controller de los bloqueos para el panel de la dueña: verlos, crearlos y borrarlos.
 Son rutas privadas (/api/admin/…): el router solo las deja pasar con la clave interna, porque solo las llama
 el servidor de la web, después de comprobar que la dueña ha entrado en el panel. Nunca el navegador */
-const { Block } = require( '../models' )
+const { Block, Reservation } = require( '../models' )
 const { parseDate } = require( '../services/availability' )
+const { isTimeBlocked } = require( '../services/blocks' )
 const { getMadridNow, getStartOfNextDayInMadrid } = require( '../services/madrid-time' )
 const { fail } = require( './http' )
 
@@ -76,6 +77,38 @@ const postBlock = async ( req, res, next ) => {
     }
 }
 
+/* GET /api/admin/blocks/affected?start=AAAA-MM-DD HH:MM&end=AAAA-MM-DD HH:MM
+Las reservas confirmadas que caerían dentro de un cierre, antes de crearlo: el panel avisa de ellas
+para que la dueña pueda llamar a esos clientes (el cierre no las cancela). Una reserva cuenta si su hora y media
+pisa el tramo, con la misma regla que la web (isTimeBlocked). Ordenadas por día y hora.
+Devuelve solo lo que hace falta para llamar: nombre, teléfono, día, hora y personas */
+const getAffectedReservations = async ( req, res, next ) => {
+    try {
+        const { start, end } = req.query
+
+        if ( !isValidMoment( start ) || !isValidMoment( end ) ) return fail( res, 400, 'Las fechas no son válidas' )
+        if ( end <= start ) return fail( res, 400, 'El final tiene que ser después del principio' )
+
+        /* Las confirmadas de los días del tramo; luego, en memoria, las que de verdad lo pisan */
+        const candidates = await Reservation.find(
+            { status: 'confirmed', date: { $gte: start.slice( 0, 10 ), $lte: end.slice( 0, 10 ) } },
+            { name: 1, phone: 1, date: 1, time: 1, partySize: 1 }
+        ).lean()
+
+        const affected = candidates
+            .filter( reservation => isTimeBlocked({ date: reservation.date, time: reservation.time, blocks: [ { start, end } ] }) )
+            .sort( ( a, b ) => `${ a.date } ${ a.time }`.localeCompare( `${ b.date } ${ b.time }` ) )
+            .map( ({ name, phone, date, time, partySize }) => ({ name, phone, date, time, partySize }) )
+
+        res.status( 200 ).json({
+            message: 'Reservas dentro del cierre',
+            data: affected
+        })
+    } catch ( error ) {
+        next( error )
+    }
+}
+
 /* DELETE /api/admin/blocks/:id
 Borra un bloqueo. Si el id no tiene la forma de los de Mongo (24 cifras hexadecimales) o no existe, 404 */
 const deleteBlock = async ( req, res, next ) => {
@@ -96,5 +129,6 @@ const deleteBlock = async ( req, res, next ) => {
 module.exports = {
     getBlocks,
     postBlock,
+    getAffectedReservations,
     deleteBlock
 }
