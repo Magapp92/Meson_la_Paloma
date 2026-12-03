@@ -3,10 +3,11 @@ import 'server-only'
 import crypto from 'node:crypto'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
+import { getAdminConfig } from '@lib/admin-password.js'
 
 /* La sesión del panel de la dueña: una cookie que dice "esta persona ya ha entrado" durante 30 días.
-La cookie solo lleva la fecha en que caduca, y una firma hecha con ADMIN_SESSION_SECRET (un texto secreto
-que solo conoce el servidor). Si alguien cambia la fecha o se inventa una cookie, la firma no cuadra
+La cookie solo lleva la fecha en que caduca, y una firma hecha con sessionSecret (un texto secreto que solo
+conoce el servidor; va dentro del JSON de ADMIN_CONFIG, ver lib/admin-password.js). Si alguien cambia la fecha o se inventa una cookie, la firma no cuadra
 y no entra. Nunca lleva la contraseña ni ningún dato personal.
 'server-only': este archivo solo puede usarse en el servidor */
 const COOKIE_NAME = 'panel_session'
@@ -15,7 +16,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 /* La firma de un texto: HMAC-SHA256 con el secreto. Sin secreto no hay firma y no se puede entrar */
 const sign = value => {
-    const secret = process.env.ADMIN_SESSION_SECRET
+    const secret = getAdminConfig().sessionSecret
     if ( !secret ) return null
 
     return crypto.createHmac( 'sha256', secret ).update( value ).digest( 'base64url' )
@@ -30,7 +31,7 @@ export const createSession = async () => {
     const expiresAt = new Date( Date.now() + SESSION_DAYS * DAY_MS )
     const value = String( expiresAt.getTime() )
     const signature = sign( value )
-    if ( !signature ) throw new Error( 'Falta ADMIN_SESSION_SECRET' )
+    if ( !signature ) throw new Error( 'Falta sessionSecret en ADMIN_CONFIG' )
 
     const cookieStore = await cookies()
     cookieStore.set( COOKIE_NAME, `${ value }.${ signature }`, {
