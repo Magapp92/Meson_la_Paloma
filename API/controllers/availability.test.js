@@ -127,6 +127,30 @@ describe( 'GET /api/availability (getAvailability)', () => {
         assert.equal( res.body.data.times[ 0 ], '13:00' )
         assert.equal( res.body.data.times.length, 26 )
     })
+
+    /* Un evento el martes 1 de diciembre de 17:00 a 23:00: salen las comidas y no las cenas.
+    Las 15:30 sí (acaba justo a las 17:00) y las 15:45 no (acabaría a las 17:15) */
+    test( 'quita las horas que pisarían un bloqueo', async () => {
+        fake.insertBlock({ start: '2026-12-01 17:00', end: '2026-12-01 23:00' })
+
+        const { res } = await askAvailability({ date: '2026-12-01', partySize: '2' })
+        const { times } = res.body.data
+
+        assert.equal( times[ 0 ], '13:00' )
+        assert.ok( times.includes( '15:30' ) )
+        assert.ok( !times.includes( '15:45' ) )
+        assert.ok( !times.includes( '19:00' ) )
+        assert.ok( !times.includes( '22:00' ) )
+    })
+
+    /* Un bloqueo de otro día no quita ninguna hora */
+    test( 'un bloqueo de otro día no afecta', async () => {
+        fake.insertBlock({ start: '2026-12-02 00:00', end: '2026-12-03 00:00' })
+
+        const { res } = await askAvailability({ date: '2026-12-01', partySize: '2' })
+
+        assert.equal( res.body.data.times.length, 26 )
+    })
 })
 
 describe( 'GET /api/days (getDays)', () => {
@@ -142,5 +166,29 @@ describe( 'GET /api/days (getDays)', () => {
         assert.equal( days.at( -1 ), '2026-12-25' )
         assert.ok( !days.includes( '2026-11-30' ) )
         assert.equal( days.length, 27 )
+    })
+
+    /* Vacaciones del 1 al 3 de diciembre (martes a jueves): esos tres días no salen; el 4 sí */
+    test( 'quita los días bloqueados del todo', async () => {
+        fake.insertBlock({ start: '2026-12-01 00:00', end: '2026-12-04 00:00' })
+
+        const { res } = await fake.callHandler( getDays )
+        const { days } = res.body.data
+
+        assert.ok( days.includes( '2026-11-29' ) )
+        assert.ok( !days.includes( '2026-12-01' ) )
+        assert.ok( !days.includes( '2026-12-02' ) )
+        assert.ok( !days.includes( '2026-12-03' ) )
+        assert.ok( days.includes( '2026-12-04' ) )
+        assert.equal( days.length, 24 )
+    })
+
+    /* Un evento solo por la tarde no quita el día: a comer se puede reservar */
+    test( 'un bloqueo de una tarde no quita el día', async () => {
+        fake.insertBlock({ start: '2026-12-01 17:00', end: '2026-12-01 23:00' })
+
+        const { res } = await fake.callHandler( getDays )
+
+        assert.ok( res.body.data.days.includes( '2026-12-01' ) )
     })
 })

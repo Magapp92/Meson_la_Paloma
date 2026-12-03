@@ -45,9 +45,10 @@ app.use( cors({ origin: process.env.SITE_URL || 'http://localhost:3000' }) )
 Si llega algo más grande, express.json lo rechaza (413) sin leerlo entero */
 app.use( express.json({ limit: '10kb' }) )
 
-/* Rutas que no usan la base de datos: la de prueba (/api) y los días que se pueden reservar (/api/days, se calculan
-con el calendario). Funcionan aunque MongoDB no responda. Comparamos sin mayúsculas ni barra final, como hace Express */
-const ROUTES_WITHOUT_DB = [ '/api', '/api/days' ]
+/* Rutas que no usan la base de datos: solo la de prueba (/api). Funciona aunque MongoDB no responda.
+(Los días que se pueden reservar, /api/days, sí la usan: tienen que quitar los días bloqueados.)
+Comparamos sin mayúsculas ni barra final, como hace Express */
+const ROUTES_WITHOUT_DB = [ '/api' ]
 
 /* Antes de cada petición comprobamos que hay conexión con Mongo; si no, respondemos 503.
 Miramos dos cosas: que conectar no falle (al arrancar o si aún no había conexión) y que la conexión siga abierta

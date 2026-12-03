@@ -20,7 +20,8 @@ const NOW = Object.freeze({ date: '2026-11-25', time: '10:00' })
 
 const store = {
     reservations: [],
-    tables: []
+    tables: [],
+    blocks: []
 }
 
 /* Ganchos de un solo uso para simular otra petición que escribe "a la vez".
@@ -56,6 +57,7 @@ const sameValue = ( a, b ) => {
 
 /* ¿Cumple el documento el filtro? Admite igualdad, $ne y $gte, que son los que usan los controllers,
 $in (el valor es uno de la lista), que usa services/reminders.js,
+$lt y $gt (menor y mayor), que usan las consultas de los bloqueos,
 y $lte, que ya no usa ninguno pero se deja por si vuelve a hacer falta */
 const matches = ( doc, filter = {} ) => Object.entries( filter ).every( ([ key, condition ]) => {
     const value = doc[ key ]
@@ -65,6 +67,8 @@ const matches = ( doc, filter = {} ) => Object.entries( filter ).every( ([ key, 
             if ( operator === '$ne' ) return !sameValue( value, operand )
             if ( operator === '$lte' ) return value <= operand
             if ( operator === '$gte' ) return value >= operand
+            if ( operator === '$lt' ) return value < operand
+            if ( operator === '$gt' ) return value > operand
             if ( operator === '$in' ) return operand.some( item => sameValue( value, item ) )
             throw new Error( `Operador no soportado por la base falsa: ${ operator }` )
         })
@@ -93,6 +97,19 @@ const withoutUndefined = data => Object.fromEntries( Object.entries( data ).filt
 
 const Table = {
     find: ( filter, projection ) => query( () => store.tables.filter( doc => matches( doc, filter ) ).map( doc => project( doc, projection ) ) )
+}
+
+/* Los bloqueos: de momento solo se leen (find) */
+const Block = {
+    find: ( filter, projection ) => query( () => store.blocks.filter( doc => matches( doc, filter ) ).map( doc => project( doc, projection ) ) )
+}
+
+/* Guarda un bloqueo directamente en la base falsa, para preparar los casos de los tests */
+const insertBlock = ( data ) => {
+    const doc = { _id: newId(), reason: '', ...data }
+    store.blocks.push( doc )
+
+    return doc
 }
 
 const Reservation = {
@@ -195,9 +212,10 @@ const getReservationByToken = token => {
     return doc ? clone( doc ) : null
 }
 
-/* Deja la base como al principio: las mesas de data/tables.js, todas en uso, y ninguna reserva */
+/* Deja la base como al principio: las mesas de data/tables.js, todas en uso, y ninguna reserva ni bloqueo */
 const resetDb = () => {
     store.reservations = []
+    store.blocks = []
     store.tables = TABLES.map( table => ({ _id: newId(), ...table, active: true }) )
     hooks.afterCreate = null
     hooks.beforeUpdate = null
@@ -241,7 +259,7 @@ const setCachedModule = ( relativePath, exports ) => {
 }
 
 const install = () => {
-    setCachedModule( 'models/index.js', { Table, Reservation, MenuCategory: {} } )
+    setCachedModule( 'models/index.js', { Table, Reservation, Block, MenuCategory: {} } )
     setCachedModule( 'services/mailer.js', { sendEmail } )
     setCachedModule( 'services/madrid-time.js', { getMadridNow, getStartOfNextDayInMadrid } )
     resetDb()
@@ -281,6 +299,7 @@ module.exports = {
     resetDb,
     resetMailer,
     insertReservation,
+    insertBlock,
     getReservationByToken,
     store,
     hooks,

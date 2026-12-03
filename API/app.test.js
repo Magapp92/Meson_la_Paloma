@@ -109,12 +109,12 @@ describe( 'Sin conexión con MongoDB', () => {
         assert.deepEqual( body, { message: SERVICE_UNAVAILABLE_MESSAGE, data: null } )
     })
 
-    test( '/api y /api/days no dependen de la base de datos', async () => {
+    test( '/api no depende de la base de datos; /api/days sí (tiene que mirar los bloqueos)', async () => {
         fakeDb.connectError = new Error( 'Sin conexión' )
         fakeDb.connected = false
 
         assert.equal( ( await request( '/api' ) ).response.status, 200 )
-        assert.equal( ( await request( '/api/days' ) ).response.status, 200 )
+        assert.equal( ( await request( '/api/days' ) ).response.status, 503 )
     })
 
     test( 'errorHandler convierte en 503 los errores de conexión de Mongo', () => {
