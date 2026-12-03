@@ -408,6 +408,19 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.equal( fake.mailer.calls.length, 2 )
     })
 
+    /* Una reserva para una hora bloqueada (un evento de 17:00 a 23:00) enviada a mano, saltándose el formulario:
+    409 como una hora ocupada, sin guardar nada ni mandar correo */
+    test( 'en una hora bloqueada responde 409 y no guarda nada', async () => {
+        fake.insertBlock({ start: '2026-12-01 17:00', end: '2026-12-01 23:00' })
+
+        const { res } = await fake.callHandler( postReservation, { body: validBody() } )
+
+        assert.equal( res.statusCode, 409 )
+        assert.deepEqual( res.body, { message: NOT_FREE, data: null } )
+        assert.equal( fake.store.reservations.length, 0 )
+        assert.equal( fake.mailer.calls.length, 0 )
+    })
+
     describe( 'tope de reservas activas por contacto', () => {
 
         const TOO_MANY = 'Ya tienes 2 reservas activas. Para hacer otra, llámanos'
@@ -632,6 +645,21 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( saved.time, '13:00' )
         assert.equal( saved.partySize, 4 )
         assert.equal( saved.table, 1 )
+        assert.equal( fake.mailer.calls.length, 0 )
+    })
+
+    /* Cambiar a una hora que cae en un bloqueo (un evento de 17:00 a 23:00): 409 y la reserva sigue igual */
+    test( 'a una hora bloqueada responde 409 y no cambia nada', async () => {
+        storedReservation()
+        fake.insertBlock({ start: '2026-12-01 17:00', end: '2026-12-01 23:00' })
+        const { res } = await fake.callHandler( updateReservation, {
+            params: { token: TOKEN_A },
+            body: { date: '2026-12-01', time: '21:00', partySize: 4 }
+        })
+
+        assert.equal( res.statusCode, 409 )
+        assert.deepEqual( res.body, { message: NOT_FREE, data: null } )
+        assert.equal( fake.getReservationByToken( TOKEN_A ).time, '13:00' )
         assert.equal( fake.mailer.calls.length, 0 )
     })
 

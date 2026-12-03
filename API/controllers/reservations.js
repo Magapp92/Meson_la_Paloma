@@ -1,8 +1,9 @@
 
 /* Controlador de las reservas */
 const crypto = require( 'node:crypto' )
-const { Table, Reservation } = require( '../models' )
+const { Table, Reservation, Block } = require( '../models' )
 const { getAvailableTimes, pickTable, overlaps, toMinutes } = require( '../services/availability' )
+const { toMoment, isTimeBlocked } = require( '../services/blocks' )
 const { BOOKING_RULES, MAX_ACTIVE_PER_CONTACT, PRIVACY_POLICY_VERSION } = require( '../services/booking-rules' )
 const { getMadridNow, getStartOfNextDayInMadrid } = require( '../services/madrid-time' )
 const { sendEmailSafely } = require( '../services/notifications' )
@@ -51,14 +52,16 @@ const findReservationByToken = async token => {
     return Reservation.findOne({ token }).lean()
 }
 
-/* Las mesas en uso y las reservas confirmadas de un día.
-excludeId (opcional): una reserva que no se cuenta, la que se está modificando, para que su propia mesa no la bloquee */
+/* Las mesas en uso, las reservas confirmadas de un día y los bloqueos que pisan ese día.
+excludeId (opcional): una reserva que no se cuenta, la que se está modificando, para que su propia mesa no la bloquee.
+Los bloqueos sirven para rechazar una hora bloqueada aunque alguien se salte el formulario (que ya no la ofrece) */
 const getDayBookings = ( date, excludeId ) => Promise.all([
     Table.find({ active: true }).lean(),
     Reservation.find(
         { date, status: 'confirmed', ...( excludeId && { _id: { $ne: excludeId } } ) },
         { table: 1, time: 1, status: 1 }
-    ).lean()
+    ).lean(),
+    Block.find({ start: { $lt: toMoment( date, 24 * 60 ) }, end: { $gt: toMoment( date, 0 ) } }, { start: 1, end: 1 }).lean()
 ])
 
 /* ¿Hay CUALQUIER otra reserva confirmada en la misma mesa, el mismo día y a menos de 90 minutos?
@@ -160,12 +163,12 @@ const postReservation = async ( req, res, next ) => {
             return fail( res, 409, TOO_MANY_ACTIVE_MESSAGE )
         }
 
-        const [ tables, reservations ] = await getDayBookings( date )
+        const [ tables, reservations, blocks ] = await getDayBookings( date )
 
         /* ¿Sigue libre esa hora? Con el mismo cálculo que la disponibilidad: si entre tanto ha pasado
-        el margen de 2 horas o se han ocupado las mesas, ya no aparece */
+        el margen de 2 horas, se han ocupado las mesas o la hora ha quedado bloqueada, ya no aparece */
         const times = getAvailableTimes({ date, partySize, tables, reservations, now })
-        if ( !times.includes( time ) ) return fail( res, 409, NOT_FREE_MESSAGE )
+        if ( !times.includes( time ) || isTimeBlocked({ date, time, blocks }) ) return fail( res, 409, NOT_FREE_MESSAGE )
 
         const table = pickTable({ tables, reservations, time, partySize })
 
@@ -335,10 +338,11 @@ const updateReservation = async ( req, res, next ) => {
 
         /* Las mesas y las reservas del NUEVO día sin contar esta: su mesa actual tiene que poder volver a elegirse
         (por ejemplo, al pasar de 4 a 5 personas a la misma hora) */
-        const [ tables, reservations ] = await getDayBookings( date, reservation._id )
+        const [ tables, reservations, blocks ] = await getDayBookings( date, reservation._id )
 
+        /* La nueva hora tiene que tener mesa libre y no caer en un bloqueo */
         const times = getAvailableTimes({ date, partySize, tables, reservations, now })
-        if ( !times.includes( time ) ) return fail( res, 409, NOT_FREE_MESSAGE )
+        if ( !times.includes( time ) || isTimeBlocked({ date, time, blocks }) ) return fail( res, 409, NOT_FREE_MESSAGE )
 
         const table = pickTable({ tables, reservations, time, partySize })
 
