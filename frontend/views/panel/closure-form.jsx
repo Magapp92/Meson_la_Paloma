@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { Button } from '@components/button/button.jsx'
+import { Icon } from '@components/icon/icon.jsx'
 import { describeClosure, toWords } from '@lib/closure-text.js'
 import { checkClosure, createClosure } from '@lib/closure-actions.js'
 import './panel.css'
@@ -139,8 +140,11 @@ export const ClosureForm = () => {
                                     <li key={`${ reservation.date }-${ reservation.time }-${ reservation.phone }`} className="ClosureForm-reservation">
                                         <span className="ClosureForm-reservationName">{reservation.name}</span>
                                         <span>{ toWords( reservation.date ) }, a las { reservation.time } · { reservation.partySize } personas</span>
-                                        {/* El teléfono es un enlace: en el móvil, al pulsarlo, llama */}
-                                        <a href={`tel:${ reservation.phone.replace( /\s/g, '' ) }`} className="ClosureForm-phone">📞 { reservation.phone }</a>
+                                        {/* El teléfono es un enlace: en el móvil, al pulsarlo, llama. Con el icono de teléfono de la web, en crema */}
+                                        <a href={`tel:${ reservation.phone.replace( /\s/g, '' ) }`} className="ClosureForm-phone">
+                                            <span className="PanelReservation-phoneIcon"><Icon name="phone" /></span>
+                                            { reservation.phone }
+                                        </a>
                                     </li>
                                 )}
                             </ul>

@@ -482,9 +482,14 @@
     font-weight: 700;
 }
 
-/* El teléfono: grande y en mostaza, para pulsarlo y llamar */
+/* El teléfono: grande y en mostaza, para pulsarlo y llamar; el icono crema delante (PanelReservation-phoneIcon) */
 .ClosureForm-phone{
+    justify-self: start;
     padding-block: .25rem;
+
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
 
     font-size: 1.2rem;
     font-weight: 700;
