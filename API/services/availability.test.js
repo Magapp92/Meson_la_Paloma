@@ -170,3 +170,11 @@ test( 'las horas libres quitan las que no caben en el aforo aunque quede mesa', 
     assert.ok( !times.includes( '22:00' ) )
     assert.ok( times.includes( '13:00' ) )
 })
+test( 'aforo: una reserva nueva más larga coincide con más reservas', () => {
+    /* Un grupo de 44 a las 16:00: una reserva de 4 a las 13:30 de 90 minutos acaba a las 15:00 y cabe;
+    si dura 3 horas, llega hasta las 16:30 y ya no cabe */
+    const reservations = [ ownerReservation( '16:00', 44 ) ]
+
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '13:30', partySize: 4 }), true )
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '13:30', partySize: 4, durationMinutes: 180 }), false )
+})

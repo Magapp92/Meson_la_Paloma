@@ -87,11 +87,13 @@ mesa libre, hay que mirar que, sumando a todas las personas que estén a la vez 
 La reserva nueva ocupa de time a time + 90 minutos. Dentro de ese tramo, el número de personas solo sube cuando
 empieza otra reserva, así que basta con mirarlo al principio del tramo y en cada momento en que empieza otra.
 - tables: las mesas. reservations: las reservas del día, con time, partySize y (si la tienen) durationMinutes.
-- time, partySize: la reserva nueva */
-const fitsCapacity = ({ tables, reservations, time, partySize }) => {
+- time, partySize: la reserva nueva.
+- durationMinutes (opcional): cuánto dura la nueva; por defecto, los 90 minutos de las reservas web.
+  Las que apunta la dueña pueden durar más (una comida de grupo de 3 horas) */
+const fitsCapacity = ({ tables, reservations, time, partySize, durationMinutes = BOOKING_RULES.durationMinutes }) => {
     const capacity = tables.filter( table => table.active !== false ).reduce( ( total, table ) => total + table.seats, 0 )
     const start = toMinutes( time )
-    const end = start + BOOKING_RULES.durationMinutes
+    const end = start + durationMinutes
 
     /* Las confirmadas que coinciden en algún momento con la nueva */
     const overlapping = reservations.filter( reservation =>
