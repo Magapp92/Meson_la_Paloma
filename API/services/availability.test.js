@@ -4,7 +4,7 @@ Usan las mesas reales (data/tables.js) y reservas inventadas, y fijan "ahora" pa
 miércoles 25 de noviembre de 2026 a las 10:00. El 29 es domingo, el 30 lunes y el 1 de diciembre martes */
 const { test } = require( 'node:test' )
 const assert = require( 'node:assert/strict' )
-const { toMinutes, toTime, parseDate, getDaySlots, pickTable, getAvailableTimes, getOpenDays } = require( './availability' )
+const { toMinutes, toTime, parseDate, getDaySlots, pickTable, fitsCapacity, getAvailableTimes, getOpenDays } = require( './availability' )
 const { TABLES } = require( '../data/tables' )
 
 const NOW = { date: '2026-11-25', time: '10:00' }
@@ -124,4 +124,49 @@ test( 'hoy no sale si ya no queda ninguna hora con 2 horas de antelación', () =
     assert.equal( getOpenDays({ date: '2026-11-25', time: '21:00' })[ 0 ], '2026-11-26' )
     /* El domingo a las 15:00: la última comida es a las 16:00, a menos de 2 horas */
     assert.equal( getOpenDays({ date: '2026-11-29', time: '15:00' })[ 0 ], '2026-12-01' )
+})
+
+/* Una reserva apuntada por la dueña: sin mesa, con sus personas y, si se quiere, otra duración */
+const ownerReservation = ( time, partySize, durationMinutes ) => ({ time, partySize, durationMinutes, status: 'confirmed', source: 'owner' })
+
+test( 'aforo: cabe mientras la suma de personas a la vez no pase de los 46 asientos', () => {
+    /* Un grupo de 40 a las 21:00: quedan 6 plazas */
+    const reservations = [ ownerReservation( '21:00', 40 ) ]
+
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '21:00', partySize: 6 }), true )
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '21:00', partySize: 7 }), false )
+})
+
+test( 'aforo: cuenta las reservas que coinciden en algún momento, no solo las que empiezan a la vez', () => {
+    /* Un grupo de 44 de 20:00 a 21:30: a las 21:00 una reserva de 4 coincide con él media hora */
+    const reservations = [ ownerReservation( '20:00', 44 ) ]
+
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '21:00', partySize: 4 }), false )
+    /* A las 21:30 el grupo ya se ha ido */
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '21:30', partySize: 4 }), true )
+})
+
+test( 'aforo: dos reservas que no coinciden entre sí no se suman', () => {
+    /* 30 personas de 13:00 a 14:30 y 30 de 14:30 a 16:00: a las 13:45, una reserva de 10 coincide con las dos,
+    pero nunca con las dos a la vez (40 personas como mucho) */
+    const reservations = [ ownerReservation( '13:00', 30 ), ownerReservation( '14:30', 30 ) ]
+
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '13:45', partySize: 6 }), true )
+    assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '13:45', partySize: 17 }), false )
+})
+
+test( 'aforo: una reserva más larga ocupa más tiempo y las canceladas no cuentan', () => {
+    /* Un grupo de 44 a las 13:00 durante 4 horas: a las 16:00 sigue ocupando */
+    assert.equal( fitsCapacity({ tables: TABLES, reservations: [ ownerReservation( '13:00', 44, 240 ) ], time: '16:00', partySize: 4 }), false )
+    assert.equal( fitsCapacity({ tables: TABLES, reservations: [ { ...ownerReservation( '13:00', 44, 240 ), status: 'cancelled' } ], time: '16:00', partySize: 4 }), true )
+})
+
+test( 'las horas libres quitan las que no caben en el aforo aunque quede mesa', () => {
+    /* Un grupo de 44 de la dueña a las 21:00, sin mesa: las mesas siguen libres, pero no caben 4 personas más */
+    const times = getAvailableTimes({ date: '2026-12-01', partySize: 4, tables: TABLES, reservations: [ ownerReservation( '21:00', 44 ) ], now: NOW })
+
+    assert.ok( times.includes( '19:30' ) )
+    assert.ok( !times.includes( '19:45' ) )
+    assert.ok( !times.includes( '22:00' ) )
+    assert.ok( times.includes( '13:00' ) )
 })

@@ -78,11 +78,43 @@ const pickTable = ({ tables, reservations, time, partySize }) => {
     return candidates[ 0 ] || null
 }
 
+/* Los minutos en que acaba una reserva: su hora más su duración (90 si no la tiene, como las de la web) */
+const toEndMinutes = reservation => toMinutes( reservation.time ) + ( reservation.durationMinutes ?? BOOKING_RULES.durationMinutes )
+
+/* ¿Cabe una reserva nueva en el aforo del local? El aforo es la suma de los asientos de las mesas en uso.
+Las reservas que apunta la dueña no ocupan una mesa concreta, sino personas del aforo: por eso, además de que quede
+mesa libre, hay que mirar que, sumando a todas las personas que estén a la vez en el local, no se pase del aforo.
+La reserva nueva ocupa de time a time + 90 minutos. Dentro de ese tramo, el número de personas solo sube cuando
+empieza otra reserva, así que basta con mirarlo al principio del tramo y en cada momento en que empieza otra.
+- tables: las mesas. reservations: las reservas del día, con time, partySize y (si la tienen) durationMinutes.
+- time, partySize: la reserva nueva */
+const fitsCapacity = ({ tables, reservations, time, partySize }) => {
+    const capacity = tables.filter( table => table.active !== false ).reduce( ( total, table ) => total + table.seats, 0 )
+    const start = toMinutes( time )
+    const end = start + BOOKING_RULES.durationMinutes
+
+    /* Las confirmadas que coinciden en algún momento con la nueva */
+    const overlapping = reservations.filter( reservation =>
+        reservation.status !== 'cancelled' && toMinutes( reservation.time ) < end && toEndMinutes( reservation ) > start
+    )
+
+    /* Los momentos que hay que mirar: el principio y cada vez que empieza otra reserva dentro del tramo */
+    const moments = [ start, ...overlapping.map( reservation => toMinutes( reservation.time ) ).filter( minutes => minutes > start ) ]
+
+    return moments.every( moment => {
+        const people = overlapping
+            .filter( reservation => toMinutes( reservation.time ) <= moment && toEndMinutes( reservation ) > moment )
+            .reduce( ( total, reservation ) => total + ( reservation.partySize ?? 0 ), 0 )
+
+        return people + partySize <= capacity
+    })
+}
+
 /* Horas libres para reservar un día con un número de personas.
 - tables: las mesas.
 - reservations: las reservas de ese día.
 - now: el momento actual en Madrid, como { date: 'AAAA-MM-DD', time: 'HH:MM' }.
-Devuelve la lista de horas en las que queda alguna mesa que valga */
+Devuelve la lista de horas en las que queda alguna mesa que valga y la reserva cabe en el aforo */
 const getAvailableTimes = ({ date, partySize, tables, reservations, now }) => {
     /* Fuera de las reglas: ninguna hora */
     if ( partySize < BOOKING_RULES.minPartySize || partySize > BOOKING_RULES.maxPartySize ) return []
@@ -97,6 +129,7 @@ const getAvailableTimes = ({ date, partySize, tables, reservations, now }) => {
     return getDaySlots( date )
         .filter( time => toMinutes( time ) >= minMinutes )
         .filter( time => pickTable({ tables, reservations, time, partySize }) )
+        .filter( time => fitsCapacity({ tables, reservations, time, partySize }) )
 }
 
 /* Suma días a una fecha 'AAAA-MM-DD': ( '2026-11-30', 2 ) → '2026-12-02' */
@@ -120,6 +153,7 @@ module.exports = {
     getDaySlots,
     overlaps,
     pickTable,
+    fitsCapacity,
     getAvailableTimes,
     getOpenDays
 }
