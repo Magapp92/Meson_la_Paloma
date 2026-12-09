@@ -42,7 +42,7 @@ export const PanelClosures = async () => {
 
             {/* El botón para crear un cierre, grande y arriba, antes de la lista */}
             <div className="PanelClosures-new">
-                <Button href={ROUTES.PANEL_NEW_CLOSURE}>+ Cerrar días u horas</Button>
+                <Button href={ROUTES.PANEL_NEW_CLOSURE}>Cerrar días u horas</Button>
             </div>
 
             {/* Si la API no responde, un aviso en palabras sencillas */}

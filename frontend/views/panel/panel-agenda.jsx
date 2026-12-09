@@ -151,6 +151,11 @@ export const PanelAgenda = async ({ searchParams }) => {
                 { date !== today && <Link href={ROUTES.PANEL_AGENDA} className="PanelAgenda-today">Volver a hoy</Link> }
             </nav>
 
+            {/* Apuntar una reserva en persona o por teléfono, con el día que se está viendo ya puesto */}
+            <div className="PanelAgenda-new">
+                <Button href={`${ ROUTES.PANEL_NEW_RESERVATION }?dia=${ date }`}>Apuntar una reserva</Button>
+            </div>
+
             { agenda === null &&
                 <p className="PanelPage-text">No se han podido cargar las reservas. Vuelve a intentarlo en un momento.</p>
             }

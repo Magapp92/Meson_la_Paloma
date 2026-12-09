@@ -125,8 +125,9 @@
     font-size: 1.25rem;
 }
 
-/* El botón de crear un cierre: más grande que los de la web, para verlo y pulsarlo bien */
-.PanelClosures-new .Button{
+/* Los botones de crear (un cierre, o una reserva desde la agenda): más grandes que los de la web, para verlos y pulsarlos bien */
+.PanelClosures-new .Button,
+.PanelAgenda-new .Button{
     min-height: 3.75rem;
     padding-inline: 2rem;
 
