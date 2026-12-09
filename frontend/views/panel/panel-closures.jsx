@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ROUTES } from '@const/routes.js'
+import { Button } from '@components/button/button.jsx'
 import { hasSession } from '@lib/admin-session.js'
 import { getInternalHeaders } from '@lib/internal-headers.js'
 import { describeClosure } from '@lib/closure-text.js'
@@ -37,6 +38,11 @@ export const PanelClosures = async () => {
         <section className="Container PanelClosures">
             <Link href={ROUTES.PANEL} className="PanelBack">← Volver</Link>
             <h1 className="PanelPage-title">Días cerrados</h1>
+
+            {/* El botón para crear un cierre, grande y arriba, antes de la lista */}
+            <div className="PanelClosures-new">
+                <Button href={ROUTES.PANEL_NEW_CLOSURE}>+ Cerrar días u horas</Button>
+            </div>
 
             {/* Si la API no responde, un aviso en palabras sencillas */}
             { closures === null &&

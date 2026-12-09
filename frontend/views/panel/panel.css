@@ -125,6 +125,14 @@
     font-size: 1.25rem;
 }
 
+/* El botón de crear un cierre: más grande que los de la web, para verlo y pulsarlo bien */
+.PanelClosures-new .Button{
+    min-height: 3.75rem;
+    padding-inline: 2rem;
+
+    font-size: 1.2rem;
+}
+
 /* Las tarjetas, una debajo de otra */
 .PanelClosures-list{
     display: grid;
