@@ -61,6 +61,37 @@ const validateReservationForm = ({ date, time, partySize, name, phone, email, no
     return null
 }
 
+/* Comprueba que los datos de una reserva que apunta la dueña en el panel están bien escritos.
+Solo el formato: la dueña puede apuntar fuera de las reglas de la web (otra hora, más gente, un día cerrado…),
+y eso no es un error sino un aviso que decide ella. Por eso aquí no se miran las franjas ni la antelación.
+- date 'AAAA-MM-DD' que exista y time 'HH:MM' de 00:00 a 23:59.
+- partySize: un número entero de 1 a 50 (un grupo o un evento).
+- durationMinutes (opcional): de 15 minutos a 12 horas.
+- name y phone obligatorios; email opcional (si viene, que sea un correo); notes opcionales.
+Devuelve el primer error en palabras sencillas, o null si todo está bien */
+const validateOwnerReservation = ({ date, time, partySize, durationMinutes, name, phone, email, notes }) => {
+    const dateError = validateDate( date )
+    if ( dateError ) return dateError
+    if ( typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test( time ) ) return 'La hora no es válida: tiene que ser HH:MM'
+    if ( !Number.isInteger( partySize ) || partySize < 1 || partySize > 50 ) return 'Las personas tienen que ser entre 1 y 50'
+    if ( durationMinutes !== undefined && ( !Number.isInteger( durationMinutes ) || durationMinutes < 15 || durationMinutes > 12 * 60 ) ) {
+        return 'La duración tiene que ser entre 15 minutos y 12 horas'
+    }
+    if ( typeof name !== 'string' || name.trim().length < 2 ) return 'Escribe el nombre'
+    if ( name.trim().length > FIELD_LIMITS.name ) return `El nombre puede tener como mucho ${ FIELD_LIMITS.name } caracteres`
+    if ( CONTROL_CHARACTERS.test( name ) ) return 'Escribe el nombre en una sola línea'
+    if ( typeof phone !== 'string' || phone.replace( /\D/g, '' ).length < 9 ) return 'Escribe un teléfono válido'
+    if ( phone.trim().length > FIELD_LIMITS.phone ) return `El teléfono puede tener como mucho ${ FIELD_LIMITS.phone } caracteres`
+    if ( CONTROL_CHARACTERS.test( phone ) ) return 'Escribe el teléfono en una sola línea'
+    if ( email !== undefined && email !== '' ) {
+        if ( typeof email !== 'string' || CONTROL_CHARACTERS.test( email ) || !EMAIL_PATTERN.test( email.trim() ) ) return 'El correo no es válido'
+        if ( email.trim().length > FIELD_LIMITS.email ) return `El correo puede tener como mucho ${ FIELD_LIMITS.email } caracteres`
+    }
+    if ( notes !== undefined && ( typeof notes !== 'string' || notes.length > FIELD_LIMITS.notes ) ) return `Las notas pueden tener como mucho ${ FIELD_LIMITS.notes } caracteres`
+
+    return null
+}
+
 /* La fecha tiene que estar entre hoy y dentro de maxDaysAhead días (en hora de Madrid) */
 const validateDaysAhead = ( date, now ) => {
     const daysAhead = daysBetween( now.date, date )
@@ -78,5 +109,6 @@ module.exports = {
     validatePartySize,
     validateBooking,
     validateReservationForm,
+    validateOwnerReservation,
     validateDaysAhead
 }

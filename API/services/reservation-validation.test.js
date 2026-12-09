@@ -3,7 +3,7 @@
 Usan una reserva inventada: martes 1 de diciembre de 2026 a las 21:00, para 4 personas */
 const { test } = require( 'node:test' )
 const assert = require( 'node:assert/strict' )
-const { validatePartySize, validateBooking, validateReservationForm } = require( './reservation-validation' )
+const { validatePartySize, validateBooking, validateReservationForm, validateOwnerReservation } = require( './reservation-validation' )
 
 const FORM = {
     date: '2026-12-01',
@@ -89,4 +89,44 @@ test( 'rechaza el teléfono con saltos de línea de Unicode o caracteres de dire
             `el carácter ${ JSON.stringify( character ) } no debería valer`
         )
     }
+})
+
+/* ---------- Reservas que apunta la dueña (validateOwnerReservation) ---------- */
+
+/* Una reserva en persona correcta: un grupo de 12 el sábado a las 13:30, sin correo */
+const ownerForm = ( overrides = {} ) => ({ date: '2026-12-05', time: '13:30', partySize: 12, name: 'Ana', phone: '600 123 456', ...overrides })
+
+test( 'dueña: una reserva correcta no da error, con o sin correo, notas y duración', () => {
+    assert.equal( validateOwnerReservation( ownerForm() ), null )
+    assert.equal( validateOwnerReservation( ownerForm({ email: 'ana@ejemplo.es', notes: 'Una trona', durationMinutes: 180 }) ), null )
+    assert.equal( validateOwnerReservation( ownerForm({ email: '' }) ), null )
+})
+
+test( 'dueña: admite lo que la web no deja (1 persona, 50, una hora fuera de servicio o un lunes)', () => {
+    assert.equal( validateOwnerReservation( ownerForm({ partySize: 1 }) ), null )
+    assert.equal( validateOwnerReservation( ownerForm({ partySize: 50 }) ), null )
+    assert.equal( validateOwnerReservation( ownerForm({ time: '18:10' }) ), null )
+    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-12-07' }) ), null )
+})
+
+test( 'dueña: rechaza fechas, horas y personas mal escritas o fuera de rango', () => {
+    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-02-30' }) ), 'La fecha no es válida: tiene que ser AAAA-MM-DD' )
+    assert.equal( validateOwnerReservation( ownerForm({ time: '24:00' }) ), 'La hora no es válida: tiene que ser HH:MM' )
+    assert.equal( validateOwnerReservation( ownerForm({ time: '9:30' }) ), 'La hora no es válida: tiene que ser HH:MM' )
+    for ( const partySize of [ 0, 51, 2.5, '12', [ 12 ] ] ) {
+        assert.equal( validateOwnerReservation( ownerForm({ partySize }) ), 'Las personas tienen que ser entre 1 y 50' )
+    }
+})
+
+test( 'dueña: la duración, si viene, entre 15 minutos y 12 horas', () => {
+    for ( const durationMinutes of [ 10, 721, 90.5, '90' ] ) {
+        assert.equal( validateOwnerReservation( ownerForm({ durationMinutes }) ), 'La duración tiene que ser entre 15 minutos y 12 horas' )
+    }
+})
+
+test( 'dueña: el nombre y el teléfono son obligatorios, en una línea; el correo, si viene, válido', () => {
+    assert.equal( validateOwnerReservation( ownerForm({ name: ' ' }) ), 'Escribe el nombre' )
+    assert.equal( validateOwnerReservation( ownerForm({ name: 'Ana\nPérez' }) ), 'Escribe el nombre en una sola línea' )
+    assert.equal( validateOwnerReservation( ownerForm({ phone: '600' }) ), 'Escribe un teléfono válido' )
+    assert.equal( validateOwnerReservation( ownerForm({ email: 'ana@' }) ), 'El correo no es válido' )
 })
