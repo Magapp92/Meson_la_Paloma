@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Button } from '@components/button/button.jsx'
 import { describeClosure, toWords } from '@lib/closure-text.js'
-import { checkClosure } from '@lib/closure-actions.js'
+import { checkClosure, createClosure } from '@lib/closure-actions.js'
 import './panel.css'
 
 /* El día de hoy en Madrid, 'AAAA-MM-DD' (el formato sueco, sv-SE, escribe las fechas así) */
@@ -17,8 +17,8 @@ const nextDay = date => new Date( Date.parse( `${ date }T00:00:00Z` ) + 24 * 60 
 1. type: ¿qué quieres cerrar? Días completos o unas horas de un día.
 2. days / hours: solo los campos de esa opción y el motivo (opcional).
 3. review: el cierre escrito en palabras para comprobarlo y, debajo, las reservas que caen dentro,
-   para que la dueña pueda llamar a esos clientes (el cierre no las cancela).
-Es de cliente porque cambia de pantalla sin recargar. Todavía no guarda: eso llega en el paso siguiente */
+   para que la dueña pueda llamar a esos clientes (el cierre no las cancela). "Sí, cerrar" lo guarda.
+Es de cliente porque cambia de pantalla sin recargar */
 export const ClosureForm = () => {
 
     const [ step, setStep ] = useState( 'type' )
@@ -27,6 +27,9 @@ export const ClosureForm = () => {
     const [ closure, setClosure ] = useState( null )
     /* Lo que responde la comprobación de reservas: null mientras se comprueba, y luego { reservations } o { error } */
     const [ check, setCheck ] = useState( null )
+    /* Mientras se guarda (el botón dice "Guardando…" y no se puede pulsar otra vez) y el error al guardar, si lo hay */
+    const [ isSaving, setIsSaving ] = useState( false )
+    const [ saveError, setSaveError ] = useState( '' )
 
     const today = getToday()
 
@@ -65,8 +68,23 @@ export const ClosureForm = () => {
 
         setClosure( newClosure )
         setCheck( null )
+        setSaveError( '' )
         setStep( 'review' )
         setCheck( await checkClosure( newClosure ) )
+    }
+
+    /* Sí, cerrar: guarda el cierre en el servidor. Si sale bien, la acción lleva a la lista de días cerrados
+    y aquí ya no vuelve nada; si falla, devuelve { error } y se muestra debajo */
+    const saveClosure = async () => {
+        setIsSaving( true )
+        setSaveError( '' )
+
+        const result = await createClosure( closure )
+
+        if ( result?.error ) {
+            setSaveError( result.error )
+            setIsSaving( false )
+        }
     }
 
     /* 1. ¿Qué quieres cerrar? Dos botones grandes */
@@ -130,8 +148,14 @@ export const ClosureForm = () => {
                     }
                 </div>
 
+                { saveError && <p className="PanelLogin-error" role="alert">{saveError}</p> }
+
+                {/* "Sí, cerrar" espera a que termine la comprobación de reservas, para que la dueña las vea antes */}
                 <div className="ClosureForm-actions">
-                    <Button variant="ghost" onClick={ () => setStep( closure.start.endsWith( '00:00' ) && closure.end.endsWith( '00:00' ) ? 'days' : 'hours' ) }>← Cambiar</Button>
+                    <Button onClick={saveClosure} disabled={ check === null || isSaving }>
+                        { isSaving ? 'Guardando…' : 'Sí, cerrar' }
+                    </Button>
+                    <Button variant="ghost" disabled={isSaving} onClick={ () => setStep( closure.start.endsWith( '00:00' ) && closure.end.endsWith( '00:00' ) ? 'days' : 'hours' ) }>← Cambiar</Button>
                 </div>
             </div>
         )
