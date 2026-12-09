@@ -164,7 +164,7 @@ export const ClosureForm = () => {
     /* 2. Los campos de la opción elegida. Las fechas no pueden ser de antes de hoy (min) */
     return (
         <form className="ClosureForm" onSubmit={goToReview} noValidate>
-            <h1 className="PanelPage-title">{ step === 'days' ? 'Días completos' : 'Unas horas de un día' }</h1>
+            <h1 className="PanelPage-title">{ step === 'days' ? 'Cerrar días completos' : 'Cerrar horas de un día' }</h1>
 
             { step === 'days'
                 ? <>
