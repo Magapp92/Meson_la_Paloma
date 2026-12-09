@@ -5,13 +5,13 @@ el servidor de la web, después de comprobar que la dueña ha entrado en el pane
 Aquí sí se devuelven los datos de contacto: la dueña los necesita para llamar a sus clientes */
 const crypto = require( 'node:crypto' )
 const { Table, Reservation, Block } = require( '../models' )
-const { fitsCapacity } = require( '../services/availability' )
+const { fitsCapacity, pickTable } = require( '../services/availability' )
 const { toMoment, isTimeBlocked } = require( '../services/blocks' )
 const { BOOKING_RULES } = require( '../services/booking-rules' )
 const { getStartOfNextDayInMadrid } = require( '../services/madrid-time' )
 const { validateDate, validateOwnerReservation } = require( '../services/reservation-validation' )
 const { sendEmailSafely } = require( '../services/notifications' )
-const { buildCancellationMessage } = require( '../emails/reservation-emails' )
+const { getSequence, buildReservationEmail, buildCancellationMessage } = require( '../emails/reservation-emails' )
 const { fail } = require( './http' )
 
 const NOT_FOUND_MESSAGE = 'Esa reserva no existe'
@@ -69,10 +69,10 @@ const getDayAgenda = async ( req, res, next ) => {
 /* Las mesas en uso, las reservas confirmadas y los cierres de un día: lo que hace falta para los avisos.
 excludeId (opcional): una reserva que no se cuenta, la que se está cambiando, para que no choque consigo misma */
 const getDayData = ( date, excludeId ) => Promise.all([
-    Table.find({ active: true }, { seats: 1, active: 1 }).lean(),
+    Table.find({ active: true }, { number: 1, seats: 1, active: 1 }).lean(),
     Reservation.find(
         { date, status: 'confirmed', ...( excludeId && { _id: { $ne: excludeId } } ) },
-        { time: 1, status: 1, partySize: 1, durationMinutes: 1 }
+        { time: 1, status: 1, partySize: 1, durationMinutes: 1, table: 1 }
     ).lean(),
     Block.find({ start: { $lt: toMoment( date, 24 * 60 ) }, end: { $gt: toMoment( date, 0 ) } }, { start: 1, end: 1, reason: 1 }).lean()
 ])
@@ -145,7 +145,11 @@ const postOwnerReservation = async ( req, res, next ) => {
 Cambia una reserva desde el panel (la dueña ya ha hablado con el cliente). Recibe los mismos datos que al apuntarla:
 { date, time, partySize, durationMinutes?, name, phone, notes?, confirm? }, con las mismas comprobaciones y los mismos
 avisos (aforo y cierre, sin contarse a sí misma). El correo no se cambia aquí.
-De momento solo cambia las reservas apuntadas por la dueña: las de la web necesitan mesa y correo (siguiente paso).
+Las reservas de la web ocupan una mesa concreta y el cliente tiene su correo (lo decidió la usuaria: "solo si hay mesa"):
+- siguen siendo de 2 a 6 personas y de 90 minutos (la duración que llegue se ignora);
+- si cambian el día, la hora o las personas, tiene que quedar una mesa libre; si no, 409 sin opción de confirmar.
+  Con mesa, se guarda la nueva, el recordatorio vuelve a enviarse y el cliente recibe el correo «Reserva modificada»;
+- si solo cambian el nombre, el teléfono o las notas, se queda en su mesa y no se manda correo.
 - Si no existe, 404; si está cancelada, 409: no se puede cambiar una reserva cancelada */
 const updateOwnerReservation = async ( req, res, next ) => {
     try {
@@ -155,14 +159,30 @@ const updateOwnerReservation = async ( req, res, next ) => {
         const existing = await Reservation.findOne({ _id: id }).lean()
         if ( !existing ) return fail( res, 404, NOT_FOUND_MESSAGE )
         if ( existing.status === 'cancelled' ) return fail( res, 409, 'Esa reserva está cancelada' )
-        if ( existing.source !== 'owner' ) return fail( res, 409, 'Las reservas de la web todavía no se pueden cambiar desde el panel' )
 
+        /* Las reservas de antes no tienen source: son de la web */
+        const isWeb = existing.source !== 'owner'
         const body = req.body ?? {}
         const { date, time, partySize, name, phone, notes } = body
-        const durationMinutes = body.durationMinutes ?? BOOKING_RULES.durationMinutes
+        const durationMinutes = isWeb ? BOOKING_RULES.durationMinutes : body.durationMinutes ?? BOOKING_RULES.durationMinutes
 
         const error = validateOwnerReservation({ date, time, partySize, durationMinutes, name, phone, notes })
         if ( error ) return fail( res, 400, error )
+
+        const { minPartySize, maxPartySize } = BOOKING_RULES
+        if ( isWeb && ( partySize < minPartySize || partySize > maxPartySize ) ) {
+            return fail( res, 400, `Las reservas de la web son de ${ minPartySize } a ${ maxPartySize } personas` )
+        }
+
+        /* Para las de la web: si cambia el día, la hora o las personas, buscamos mesa libre sin contar la suya */
+        const movesTable = isWeb && ( date !== existing.date || time !== existing.time || partySize !== existing.partySize )
+        let table = existing.table
+        if ( movesTable ) {
+            const [ tables, reservations ] = await getDayData( date, existing._id )
+            const free = pickTable({ tables, reservations, time, partySize })
+            if ( !free ) return fail( res, 409, `No hay ninguna mesa libre a esa hora para ${ partySize } personas` )
+            table = free.number
+        }
 
         const warnings = await getWarnings({ date, time, partySize, durationMinutes, excludeId: existing._id })
         if ( warnings.length > 0 && body.confirm !== true ) {
@@ -172,10 +192,24 @@ const updateOwnerReservation = async ( req, res, next ) => {
         /* Solo si sigue confirmada: si la han cancelado mientras tanto, no se cambia */
         const updated = await Reservation.findOneAndUpdate(
             { _id: existing._id, status: 'confirmed' },
-            { date, time, partySize, durationMinutes, name, phone, notes: notes ?? '', expiresAt: getStartOfNextDayInMadrid( date ) },
+            {
+                date, time, partySize, durationMinutes, name, phone, notes: notes ?? '',
+                expiresAt: getStartOfNextDayInMadrid( date ),
+                ...( movesTable && { table, reminderSent: false } )
+            },
             { returnDocument: 'after' }
         ).lean()
         if ( !updated ) return fail( res, 409, 'Esa reserva está cancelada' )
+
+        /* El cliente de la web recibe el correo con el evento de calendario movido. Si falla, el cambio se queda igual */
+        if ( movesTable && updated.email ) {
+            const { _id } = updated
+            await sendEmailSafely(
+                () => buildReservationEmail( updated, { isUpdate: true, sequence: getSequence( updated ) } ),
+                'reserva modificada desde el panel',
+                { _id, date, time }
+            )
+        }
 
         res.status( 200 ).json({
             message: 'Reserva cambiada',

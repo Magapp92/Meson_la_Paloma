@@ -84,7 +84,7 @@ const toEndMinutes = reservation => toMinutes( reservation.time ) + ( reservatio
 /* ¿Cabe una reserva nueva en el aforo del local? El aforo es la suma de los asientos de las mesas en uso.
 Las reservas que apunta la dueña no ocupan una mesa concreta, sino personas del aforo: por eso, además de que quede
 mesa libre, hay que mirar que, sumando a todas las personas que estén a la vez en el local, no se pase del aforo.
-La reserva nueva ocupa de time a time + 90 minutos. Dentro de ese tramo, el número de personas solo sube cuando
+La reserva nueva ocupa de time a time + durationMinutes (90 si no se dice). Dentro de ese tramo, el número de personas solo sube cuando
 empieza otra reserva, así que basta con mirarlo al principio del tramo y en cada momento en que empieza otra.
 - tables: las mesas. reservations: las reservas del día, con time, partySize y (si la tienen) durationMinutes.
 - time, partySize: la reserva nueva.

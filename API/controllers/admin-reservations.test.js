@@ -237,15 +237,76 @@ test( 'avisa del aforo con las demás reservas y, confirmando, la cambia', async
     assert.equal( confirmed.res.statusCode, 200 )
 })
 
-test( 'un lunes, una cancelada, una de la web o una que no existe no se cambian', async () => {
+test( 'un lunes, una cancelada o una que no existe no se cambian', async () => {
     const owner = storedOwnerReservation()
     assert.equal( ( await update( owner._id, ownerBody({ date: '2026-12-07' }) ) ).res.statusCode, 400 )
 
     const cancelled = storedOwnerReservation({ status: 'cancelled', token: 'M'.repeat( 32 ) })
     assert.equal( ( await update( cancelled._id, ownerBody() ) ).res.body.message, 'Esa reserva está cancelada' )
 
-    const web = fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', email: 'luis@ejemplo.es', table: 1, token: 'N'.repeat( 32 ) })
-    assert.equal( ( await update( web._id, ownerBody() ) ).res.statusCode, 409 )
-
     assert.equal( ( await update( 'f'.repeat( 24 ), ownerBody() ) ).res.statusCode, 404 )
+})
+
+/* Una reserva de la web: 4 personas el sábado 5 a las 21:00 en la mesa 1, con el recordatorio ya enviado */
+const storedWebReservation = ( overrides = {} ) => fake.insertReservation({
+    date: '2026-12-05', time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', email: 'luis@ejemplo.es',
+    table: 1, reminderSent: true, token: 'N'.repeat( 32 ), ...overrides
+})
+const webBody = ( overrides = {} ) => ownerBody({ time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', ...overrides })
+
+test( 'cambia una de la web a otra hora con mesa libre: guarda la mesa, 90 minutos, y el cliente recibe «Reserva modificada»', async () => {
+    fake.resetMailer()
+    const reservation = storedWebReservation()
+
+    const { res } = await update( reservation._id, webBody({ time: '13:30', partySize: 5, durationMinutes: 180 }) )
+
+    assert.equal( res.statusCode, 200 )
+    const saved = fake.store.reservations[ 0 ]
+    assert.equal( saved.time, '13:30' )
+    assert.equal( saved.partySize, 5 )
+    assert.equal( saved.table, 7 )
+    assert.equal( saved.durationMinutes, 90 )
+    assert.equal( saved.reminderSent, false )
+    assert.equal( fake.mailer.calls.length, 1 )
+    assert.equal( fake.mailer.calls[ 0 ].to.email, 'luis@ejemplo.es' )
+    assert.ok( fake.mailer.calls[ 0 ].attachments[ 0 ].content.includes( 'METHOD:REQUEST' ) )
+})
+
+test( 'si no queda mesa para la web responde 409, sin confirmar, sin cambiar nada ni mandar correo', async () => {
+    fake.resetMailer()
+    const reservation = storedWebReservation()
+    for ( const [ table, letter ] of [ [ 7, 'P' ], [ 8, 'Q' ], [ 9, 'R' ] ] ) {
+        fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 6, name: 'Otro', phone: '622222222', email: 'otro@ejemplo.es', table, token: letter.repeat( 32 ) })
+    }
+
+    for ( const confirm of [ undefined, true ] ) {
+        const { res } = await update( reservation._id, webBody({ partySize: 6, confirm }) )
+        assert.equal( res.statusCode, 409 )
+        assert.equal( res.body.message, 'No hay ninguna mesa libre a esa hora para 6 personas' )
+    }
+    assert.equal( fake.store.reservations[ 0 ].partySize, 4 )
+    assert.equal( fake.store.reservations[ 0 ].table, 1 )
+    assert.equal( fake.mailer.calls.length, 0 )
+})
+
+test( 'una de la web sigue siendo de 2 a 6 personas', async () => {
+    const reservation = storedWebReservation()
+
+    const { res } = await update( reservation._id, webBody({ partySize: 7 }) )
+
+    assert.equal( res.statusCode, 400 )
+    assert.equal( res.body.message, 'Las reservas de la web son de 2 a 6 personas' )
+})
+
+test( 'si en una de la web solo cambia el teléfono, se queda en su mesa y no se manda correo', async () => {
+    fake.resetMailer()
+    const reservation = storedWebReservation()
+
+    const { res } = await update( reservation._id, webBody({ phone: '699999999' }) )
+
+    assert.equal( res.statusCode, 200 )
+    assert.equal( fake.store.reservations[ 0 ].phone, '699999999' )
+    assert.equal( fake.store.reservations[ 0 ].table, 1 )
+    assert.equal( fake.store.reservations[ 0 ].reminderSent, true )
+    assert.equal( fake.mailer.calls.length, 0 )
 })
