@@ -6,7 +6,7 @@ const { getAvailability, getDays } = require( '../controllers/availability' )
 const { postReservation, getReservation, cancelReservation, updateReservation } = require( '../controllers/reservations' )
 const { runReminders } = require( '../controllers/reminders' )
 const { getBlocks, postBlock, getAffectedReservations, deleteBlock } = require( '../controllers/blocks' )
-const { getDayAgenda } = require( '../controllers/admin-reservations' )
+const { getDayAgenda, postOwnerReservation } = require( '../controllers/admin-reservations' )
 const { fail } = require( '../controllers/http' )
 const { createReservationLimiter, changeReservationLimiter, readLimiter, isInternalRequest } = require( '../middlewares/rate-limit' )
 
@@ -73,9 +73,10 @@ pero si algún día tuviera GET, "affected" se tomaría como un id si estuviera 
 router.route( '/admin/blocks/affected' )
     .get( getAffectedReservations )
 
-/* La agenda de un día para el panel: ?date=AAAA-MM-DD */
+/* La agenda de un día para el panel (?date=AAAA-MM-DD) y apuntar una reserva en persona */
 router.route( '/admin/reservations' )
     .get( getDayAgenda )
+    .post( postOwnerReservation )
 
 /* Un bloqueo: borrarlo */
 router.route( '/admin/blocks/:id' )

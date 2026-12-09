@@ -7,7 +7,7 @@ const fake = require( '../test-helpers/fake-db' )
 
 /* Los dobles tienen que estar en require.cache antes de cargar el controller */
 fake.install()
-const { getDayAgenda } = require( './admin-reservations' )
+const { getDayAgenda, postOwnerReservation } = require( './admin-reservations' )
 
 const askAgenda = date => fake.callHandler( getDayAgenda, { query: { date } })
 
@@ -60,4 +60,74 @@ test( 'con la fecha mal escrita o que no existe responde 400', async () => {
         const { res } = await askAgenda( date )
         assert.equal( res.statusCode, 400 )
     }
+})
+
+/* ---------- Apuntar una reserva en persona (postOwnerReservation) ---------- */
+
+/* Una reserva en persona: un grupo de 12 el sábado 5 de diciembre a las 13:30, sin correo */
+const ownerBody = ( overrides = {} ) => ({ date: '2026-12-05', time: '13:30', partySize: 12, name: 'Comida de Ana', phone: '600 123 456', ...overrides })
+
+const postOwner = body => fake.callHandler( postOwnerReservation, { body } )
+
+test( 'apunta la reserva como de la dueña, sin mesa ni correo, con su duración, y no manda correos', async () => {
+    fake.resetMailer()
+    const { res } = await postOwner( ownerBody({ durationMinutes: 180, notes: 'Cumpleaños' }) )
+
+    assert.equal( res.statusCode, 201 )
+    assert.equal( res.body.message, 'Reserva apuntada' )
+    assert.equal( res.body.data.source, 'owner' )
+    assert.equal( res.body.data.durationMinutes, 180 )
+    const saved = fake.store.reservations[ 0 ]
+    assert.equal( saved.source, 'owner' )
+    assert.equal( saved.table, undefined )
+    assert.equal( saved.email, undefined )
+    assert.ok( saved.token )
+    assert.ok( saved.expiresAt instanceof Date )
+    assert.equal( fake.mailer.calls.length, 0 )
+})
+
+test( 'sin duración, 90 minutos', async () => {
+    const { res } = await postOwner( ownerBody() )
+
+    assert.equal( res.body.data.durationMinutes, 90 )
+})
+
+test( 'con datos mal escritos responde 400 y no guarda nada', async () => {
+    const { res } = await postOwner( ownerBody({ partySize: 60 }) )
+
+    assert.equal( res.statusCode, 400 )
+    assert.equal( res.body.message, 'Las personas tienen que ser entre 1 y 50' )
+    assert.equal( fake.store.reservations.length, 0 )
+})
+
+test( 'si se pasa del aforo avisa (409) y no guarda; con confirm: true la apunta', async () => {
+    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 40, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'E'.repeat( 32 ) })
+
+    const asked = await postOwner( ownerBody() )
+    assert.equal( asked.res.statusCode, 409 )
+    assert.deepEqual( asked.res.body.data.warnings, [ 'Con esta reserva habría más gente que sitios (46) en algún momento.' ] )
+    assert.equal( fake.store.reservations.length, 1 )
+
+    const confirmed = await postOwner( ownerBody({ confirm: true }) )
+    assert.equal( confirmed.res.statusCode, 201 )
+    assert.equal( fake.store.reservations.length, 2 )
+})
+
+test( 'si cae dentro de un cierre avisa con su motivo', async () => {
+    fake.insertBlock({ start: '2026-12-05 12:00', end: '2026-12-05 18:00', reason: 'Evento' })
+
+    const { res } = await postOwner( ownerBody() )
+
+    assert.equal( res.statusCode, 409 )
+    assert.deepEqual( res.body.data.warnings, [ 'Ese tiempo está cerrado: «Evento».' ] )
+})
+
+test( 'con los dos avisos los devuelve juntos', async () => {
+    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 40, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'F'.repeat( 32 ) })
+    fake.insertBlock({ start: '2026-12-05 12:00', end: '2026-12-05 18:00' })
+
+    const { res } = await postOwner( ownerBody() )
+
+    assert.equal( res.body.data.warnings.length, 2 )
+    assert.equal( res.body.data.warnings[ 1 ], 'Ese tiempo está cerrado.' )
 })
