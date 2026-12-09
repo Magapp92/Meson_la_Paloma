@@ -4,8 +4,9 @@ Lo usan la lista de cierres (views/panel/panel-closures.jsx, en el servidor) y e
 para crear un cierre (en el navegador): por eso está aquí y no dentro de una de las dos */
 
 /* Un día 'AAAA-MM-DD' escrito en palabras: 'sábado 14 de noviembre'.
-Se lee en UTC solo como fecha, para que la zona horaria del ordenador no cambie el día */
-const toWords = date => new Intl.DateTimeFormat( 'es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' } )
+Se lee en UTC solo como fecha, para que la zona horaria del ordenador no cambie el día.
+Se exporta también para escribir el día de cada reserva en el aviso del formulario de cierres */
+export const toWords = date => new Intl.DateTimeFormat( 'es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' } )
     .format( new Date( `${ date }T00:00:00Z` ) )
 
 /* El día anterior a 'AAAA-MM-DD' */
