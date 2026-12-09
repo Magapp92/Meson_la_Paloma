@@ -41,3 +41,25 @@ export const createOwnerReservation = async reservation => {
 
     redirect( `${ ROUTES.PANEL_AGENDA }?dia=${ encodeURIComponent( reservation.date ) }` )
 }
+
+/* Cancela una reserva desde la agenda (PATCH /api/admin/reservations/:id/cancel). Si es de la web,
+la API manda al cliente su correo de cancelación. Recibe el id. Devuelve { ok: true } o { error } para la dueña.
+El id viene del navegador: encodeURIComponent impide que cambie la dirección de la API */
+export const cancelReservation = async id => {
+    if ( !( await hasSession() ) ) redirect( ROUTES.PANEL_LOGIN )
+
+    try {
+        const res = await fetch( `${ process.env.API_URL }/admin/reservations/${ encodeURIComponent( String( id ) ) }/cancel`, {
+            method: 'PATCH',
+            headers: getInternalHeaders(),
+            cache: 'no-store'
+        })
+
+        /* 404: ya no existía. Para la dueña el resultado es el mismo: deja de estar en la agenda */
+        if ( !res.ok && res.status !== 404 ) return { error: 'No se ha podido cancelar la reserva. Vuelve a intentarlo en un momento.' }
+
+        return { ok: true }
+    } catch {
+        return { error: 'No se ha podido cancelar la reserva. Vuelve a intentarlo en un momento.' }
+    }
+}

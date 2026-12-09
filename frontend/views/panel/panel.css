@@ -369,7 +369,10 @@
 }
 
 
-/* QUITAR UN CIERRE */
+/* QUITAR UN CIERRE Y CANCELAR UNA RESERVA */
+
+/* Los dos usan las mismas clases (RemoveClosure…): "Quitar cierre" en las tarjetas de cierres
+   y "Cancelar reserva" en las de la agenda (cancel-reservation.jsx) funcionan igual: botón, pregunta y confirmar */
 
 /* El botón de quitar, separado del texto de la tarjeta y algo más grande que los de la web */
 .RemoveClosure{

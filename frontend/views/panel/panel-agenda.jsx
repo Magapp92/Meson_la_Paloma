@@ -7,6 +7,7 @@ import { Icon } from '@components/icon/icon.jsx'
 import { hasSession } from '@lib/admin-session.js'
 import { getInternalHeaders } from '@lib/internal-headers.js'
 import { describeClosure, toWords } from '@lib/closure-text.js'
+import { CancelReservation } from './cancel-reservation.jsx'
 import './panel.css'
 
 /* La hora que separa las comidas de las cenas: las reservas de antes van a "Comidas" y las de después a "Cenas".
@@ -113,6 +114,7 @@ const AgendaGroup = ({ title, reservations, dayReservations, capacity }) => {
                         </a>
                         { reservation.notes && <p className="PanelReservation-notes">«{reservation.notes}»</p> }
                         <p className="PanelReservation-source">{ reservation.source === 'owner' ? 'Apuntada en el mesón' : 'Reservada por la web' }</p>
+                        <CancelReservation id={reservation.id} name={reservation.name} source={reservation.source} />
                     </li>
                 )}
             </ul>
