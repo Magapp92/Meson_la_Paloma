@@ -1,6 +1,6 @@
 
 const mongoose = require( 'mongoose' )
-const { FIELD_LIMITS } = require( '../services/booking-rules' )
+const { BOOKING_RULES, FIELD_LIMITS } = require( '../services/booking-rules' )
 
 /* Schema de cada plato: nombre, nota opcional y sus precios.
 prices es una lista: un precio o, si la categoría tiene priceLabels, uno por columna (Normal / Montado…).
@@ -64,25 +64,52 @@ expiresAt es cuándo se borra la reserva: al empezar en Madrid el día siguiente
 Lo pone la API al crear y lo recalcula al modificar; al cancelar no cambia, así que las canceladas se borran igual.
 privacyAcceptedAt y privacyPolicyVersion son cuándo aceptó el cliente la política de privacidad y qué versión:
 la ley pide poder demostrarlo. Los pone la API al crear la reserva y no cambian al modificarla.
+source dice de dónde viene la reserva:
+- 'web': la hace el cliente en la web (el valor por defecto, así las reservas de antes cuentan como web).
+- 'owner': la apunta la dueña en el panel (en persona o por teléfono). No ocupa una mesa concreta sino personas del aforo,
+  puede ser de cualquier tamaño y no recibe correos: el correo es opcional, y la mesa y la aceptación de la privacidad
+  (que se gestiona en persona) no se piden. Por eso esos campos son obligatorios solo en las de la web.
+durationMinutes es cuánto tiempo ocupa la reserva: 90 minutos por defecto, como las de la web; la dueña puede cambiarlo.
 timestamps añade createdAt y updatedAt solos */
+
+/* ¿Es una reserva de la web? Para los campos que solo son obligatorios en ellas. Va con function (no flecha)
+porque Mongoose la llama con this = la reserva */
+function isWebReservation(){
+    return this.source !== 'owner'
+}
+
 const reservationSchema = new mongoose.Schema(
     {
         _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
+        source: { type: mongoose.Schema.Types.String, enum: [ 'web', 'owner' ], default: 'web' },
         date: { type: mongoose.Schema.Types.String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
         time: { type: mongoose.Schema.Types.String, required: true, match: /^\d{2}:\d{2}$/ },
-        partySize: { type: mongoose.Schema.Types.Number, required: true, min: 2, max: 6 },
+        durationMinutes: { type: mongoose.Schema.Types.Number, min: 15, max: 12 * 60, default: BOOKING_RULES.durationMinutes },
+        /* Personas: en la web, de 2 a 6 (las reglas de la web); las de la dueña, de 1 a 50 (un grupo grande o un evento) */
+        partySize: {
+            type: mongoose.Schema.Types.Number,
+            required: true,
+            validate: {
+                validator: function( value ){
+                    return isWebReservation.call( this )
+                        ? value >= BOOKING_RULES.minPartySize && value <= BOOKING_RULES.maxPartySize
+                        : value >= 1 && value <= 50
+                },
+                message: 'Número de personas fuera de lo permitido'
+            }
+        },
         name: { type: mongoose.Schema.Types.String, required: true, trim: true, maxlength: FIELD_LIMITS.name },
         phone: { type: mongoose.Schema.Types.String, required: true, trim: true, maxlength: FIELD_LIMITS.phone },
-        email: { type: mongoose.Schema.Types.String, required: true, trim: true, lowercase: true, maxlength: FIELD_LIMITS.email, match: /^\S+@\S+\.\S+$/ },
+        email: { type: mongoose.Schema.Types.String, required: isWebReservation, trim: true, lowercase: true, maxlength: FIELD_LIMITS.email, match: /^\S+@\S+\.\S+$/ },
         notes: { type: mongoose.Schema.Types.String, trim: true, maxlength: FIELD_LIMITS.notes, default: '' },
-        table: { type: mongoose.Schema.Types.Number, required: true },
+        table: { type: mongoose.Schema.Types.Number, required: isWebReservation },
         status: { type: mongoose.Schema.Types.String, enum: [ 'confirmed', 'cancelled' ], default: 'confirmed' },
         token: { type: mongoose.Schema.Types.String, required: true, unique: true },
         reminderSent: { type: mongoose.Schema.Types.Boolean, default: false },
         emailFailedAt: { type: mongoose.Schema.Types.Date },
         expiresAt: { type: mongoose.Schema.Types.Date, required: true },
-        privacyAcceptedAt: { type: mongoose.Schema.Types.Date, required: true },
-        privacyPolicyVersion: { type: mongoose.Schema.Types.String, required: true }
+        privacyAcceptedAt: { type: mongoose.Schema.Types.Date, required: isWebReservation },
+        privacyPolicyVersion: { type: mongoose.Schema.Types.String, required: isWebReservation }
     },
     {
         collection: 'reservations',

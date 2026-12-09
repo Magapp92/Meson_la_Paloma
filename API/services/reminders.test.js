@@ -62,6 +62,17 @@ describe( 'sendDueReminders', () => {
         assert.equal( stored( reservation ).updatedAt.getTime(), updatedAt )
     })
 
+    /* Las reservas que apunta la dueña en el panel no reciben correos, aunque tengan correo apuntado */
+    test( 'no avisa de una reserva apuntada por la dueña', async () => {
+        const reservation = storedReservation({ source: 'owner' })
+
+        const result = await sendDueReminders( NOW )
+
+        assert.deepEqual( result, { sent: 0, skipped: 0, failed: 0 } )
+        assert.equal( fake.mailer.calls.length, 0 )
+        assert.equal( stored( reservation ).reminderSent, false )
+    })
+
     test( 'no toca una reserva que empieza dentro de 30 horas', async () => {
         const reservation = storedReservation({ time: '23:00' })
 

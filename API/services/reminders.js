@@ -41,11 +41,14 @@ const sendDueReminders = async ( now = new Date() ) => {
     const today = getMadridNow( now ).date
 
     /* Pedimos a la base las confirmadas sin recordatorio de hoy y de mañana (en Madrid): las únicas que pueden
-    empezar en las próximas 24 horas. Si hoy y mañana son el mismo día (no pasa, pero por si acaso), solo una vez */
+    empezar en las próximas 24 horas. Si hoy y mañana son el mismo día (no pasa, pero por si acaso), solo una vez.
+    Sin las que apunta la dueña (source 'owner'): esas no reciben correos. $ne también deja pasar las reservas
+    de antes, que no tienen source y son todas de la web */
     const dates = [ ...new Set([ today, limit.date ]) ]
     const candidates = await Reservation.find({
         status: 'confirmed',
         reminderSent: false,
+        source: { $ne: 'owner' },
         date: { $in: dates }
     }).lean()
 
