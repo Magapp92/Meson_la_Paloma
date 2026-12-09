@@ -58,7 +58,7 @@ const sameValue = ( a, b ) => {
 /* ¿Cumple el documento el filtro? Admite igualdad, $ne y $gte, que son los que usan los controllers,
 $in (el valor es uno de la lista), que usa services/reminders.js,
 $lt y $gt (menor y mayor), que usan las consultas de los bloqueos,
-y $lte, que ya no usa ninguno pero se deja por si vuelve a hacer falta */
+y $lte (menor o igual), que usa la búsqueda de las reservas afectadas por un cierre (controllers/blocks.js) */
 const matches = ( doc, filter = {} ) => Object.entries( filter ).every( ([ key, condition ]) => {
     const value = doc[ key ]
 

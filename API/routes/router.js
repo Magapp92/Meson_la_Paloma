@@ -67,7 +67,8 @@ router.route( '/admin/blocks' )
     .post( postBlock )
 
 /* Las reservas que caerían dentro de un cierre, antes de crearlo (para avisar a la dueña).
-Va antes de /admin/blocks/:id para que "affected" no se tome como un id */
+Va antes de /admin/blocks/:id por precaución: hoy /:id solo tiene DELETE y no se confundirían,
+pero si algún día tuviera GET, "affected" se tomaría como un id si estuviera después */
 router.route( '/admin/blocks/affected' )
     .get( getAffectedReservations )
 
