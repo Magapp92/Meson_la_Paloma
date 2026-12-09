@@ -174,6 +174,189 @@
 }
 
 
+/* AGENDA */
+
+/* Página de la agenda: los bloques uno debajo de otro, con bastante aire */
+.PanelAgenda{
+    padding-block: clamp(1.5rem, 5vw, 3rem);
+
+    display: grid;
+    gap: 1.25rem;
+}
+
+/* El día y las flechas, dentro de un recuadro para que se vea que van juntos */
+.PanelAgenda-day{
+    padding: 1.25rem;
+    border: 2px solid var(--border);
+    border-radius: 1rem;
+
+    background-color: var(--surface);
+
+    display: grid;
+    justify-items: center;
+    gap: .75rem;
+
+    text-align: center;
+}
+
+/* Las dos flechas, en fila y separadas */
+.PanelAgenda-arrows{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem;
+}
+.PanelAgenda-arrows .Button{
+    min-height: 3.25rem;
+
+    font-size: 1.1rem;
+}
+
+/* El día en palabras: lo más grande del recuadro */
+.PanelAgenda-date{
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* "Volver a hoy": un enlace en mostaza, fácil de pulsar */
+.PanelAgenda-today{
+    padding-block: .25rem;
+
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: underline;
+}
+.PanelAgenda-today:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* El aviso de cierre de ese día: borde mostaza para que se vea */
+.PanelAgenda-closed{
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--accent);
+    border-radius: 1rem;
+
+    display: grid;
+    gap: .3rem;
+
+    font-size: 1.1rem;
+    line-height: 1.4;
+}
+.PanelAgenda-closedTitle{
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+/* Comidas y cenas: cada tanda con su título y sus tarjetas */
+.PanelAgenda-group{
+    display: grid;
+    gap: .75rem;
+}
+
+/* "COMIDAS · 18 personas": grande y en mayúsculas */
+.PanelAgenda-groupTitle{
+    margin-top: .75rem;
+
+    font-family: var(--font-title), sans-serif;
+    font-size: 1.6rem;
+    color: var(--accent);
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+/* "No hay reservas." en gris claro */
+.PanelAgenda-empty{
+    font-size: 1.15rem;
+    color: var(--muted);
+}
+
+/* Las tarjetas, una debajo de otra */
+.PanelAgenda-list{
+    display: grid;
+    gap: .75rem;
+}
+
+/* Cada reserva: una tarjeta como las de los cierres */
+.PanelReservation{
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--border);
+    border-radius: 1rem;
+
+    background-color: var(--surface);
+
+    display: grid;
+    gap: .3rem;
+}
+
+/* La hora y el nombre en la misma línea: la hora en mostaza y muy grande */
+.PanelReservation-main{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .75rem;
+}
+.PanelReservation-time{
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+.PanelReservation-name{
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+/* Personas y duración */
+.PanelReservation-detail{
+    font-size: 1.15rem;
+}
+
+/* El teléfono: grande, para pulsarlo y llamar; el icono delante, en la misma línea */
+.PanelReservation-phone{
+    justify-self: start;
+    padding-block: .2rem;
+
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+.PanelReservation-phone:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* El icono del teléfono en crema (el número sigue en mostaza) y algo más grande */
+.PanelReservation-phoneIcon{
+    color: var(--text);
+
+    display: inline-flex;
+}
+.PanelReservation-phoneIcon .Icon{
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+/* Las notas del cliente, en gris claro */
+.PanelReservation-notes{
+    font-size: 1.1rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+/* De dónde viene: pequeño y suave, al final */
+.PanelReservation-source{
+    font-size: .95rem;
+    color: var(--faint);
+}
+
+
 /* QUITAR UN CIERRE */
 
 /* El botón de quitar, separado del texto de la tarjeta y algo más grande que los de la web */
