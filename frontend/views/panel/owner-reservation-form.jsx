@@ -16,6 +16,20 @@ const DURATIONS = Object.freeze([
     { minutes: 240, label: '4 horas' }
 ])
 
+/* ¿Abre el mesón ese día y a esa hora? Los lunes cierra y los domingos solo hay comidas (antes de las 18:00).
+Es la misma regla que aplica la API (validateOwnerOpening, en API/services/reservation-validation.js) con el horario
+de API/services/booking-rules.js: aquí se repite solo para avisar en la primera pantalla, sin rellenar todo el
+formulario en balde. Si cambia el horario del mesón, hay que cambiarlo en los dos sitios; la API es la que manda.
+Devuelve el mensaje si está cerrado, o '' si abre */
+const getClosedMessage = ( date, time ) => {
+    const weekday = new Date( `${ date }T00:00:00Z` ).getUTCDay()
+
+    if ( weekday === 1 ) return 'Los lunes el mesón está cerrado'
+    if ( weekday === 0 && time >= '18:00' ) return 'Los domingos por la noche el mesón está cerrado'
+
+    return ''
+}
+
 /* La primera letra en mayúscula: 'jueves…' → 'Jueves…' */
 const capitalize = text => text.charAt( 0 ).toUpperCase() + text.slice( 1 )
 
@@ -52,6 +66,8 @@ export const OwnerReservationForm = ({ initialDate = '' }) => {
 
         if ( step === 'when' ) {
             if ( !fields.date || !fields.time ) return setError( 'Elige el día y la hora' )
+            const closed = getClosedMessage( fields.date, fields.time )
+            if ( closed ) return setError( `${ closed }. Elige otro día u otra hora` )
             return goTo( 'howMany' )
         }
 
