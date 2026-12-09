@@ -33,6 +33,26 @@ const durationInWords = minutes => {
     return `${ hours } h ${ rest } min`
 }
 
+/* Minutos desde las 00:00 de una hora 'HH:MM': '13:30' → 810 */
+const toMinutes = time => {
+    const [ hours, minutes ] = time.split( ':' ).map( Number )
+
+    return hours * 60 + minutes
+}
+
+/* Cuánta gente hay en el local en el momento con más gente de una tanda (comidas o cenas).
+La gente solo sube cuando empieza una reserva, así que basta con mirar cada hora de empezar de la tanda y contar
+todas las reservas del día que están en el local en ese momento (también las de la otra tanda, si una comida muy
+larga llega a la cena) */
+const getPeakPeople = ( groupReservations, dayReservations ) => Math.max( 0, ...groupReservations.map( reservation => {
+
+    const moment = toMinutes( reservation.time )
+
+    return dayReservations
+        .filter( other => toMinutes( other.time ) <= moment && toMinutes( other.time ) + other.durationMinutes > moment )
+        .reduce( ( total, other ) => total + other.partySize, 0 )
+}))
+
 /* Pide a la API la agenda de un día (GET /api/admin/reservations), con la clave interna.
 cache 'no-store': se pide en cada visita, porque entran reservas nuevas. Si falla, null y la página muestra un aviso */
 const getAgenda = async date => {
@@ -49,14 +69,28 @@ const getAgenda = async date => {
     }
 }
 
-/* Una tanda de reservas (comidas o cenas): el título con cuántas personas suma y una tarjeta por reserva */
-const AgendaGroup = ({ title, reservations }) => {
+/* Una tanda de reservas (comidas o cenas): el título con cuántas personas suma, cuántos sitios quedan
+(contando el momento con más gente) y una tarjeta por reserva.
+- dayReservations: todas las del día, para contar bien el momento con más gente.
+- capacity: el aforo (los sitios del local) */
+const AgendaGroup = ({ title, reservations, dayReservations, capacity }) => {
 
     const people = reservations.reduce( ( total, reservation ) => total + reservation.partySize, 0 )
+    /* Los sitios que quedan en el momento con más gente: los que se pueden dar todavía en toda la tanda */
+    const free = capacity - getPeakPeople( reservations, dayReservations )
+
+    /* La frase de los sitios: "Quedan 30 sitios disponibles", "Queda 1 sitio disponible" o, si se pasa, cuánto */
+    const freeText = free > 1 ? `Quedan ${ free } sitios disponibles`
+        : free === 1 ? 'Queda 1 sitio disponible'
+        : free === 0 ? 'No quedan sitios disponibles'
+        : `No quedan sitios: hay ${ -free } ${ free === -1 ? 'persona' : 'personas' } más que sitios`
 
     return (
         <section className="PanelAgenda-group">
             <h2 className="PanelAgenda-groupTitle">{title} · { people === 1 ? '1 persona' : `${ people } personas` }</h2>
+            {/* Responde a "¿cabe otro grupo?" de un vistazo. Si no quedan sitios, en rojo suave.
+            Sin reservas en la tanda, quedan todos los sitios */}
+            <p className={`PanelAgenda-peak ${ free <= 0 ? 'isOver' : '' }`}>{freeText}</p>
 
             { reservations.length === 0 && <p className="PanelAgenda-empty">No hay reservas.</p> }
 
@@ -136,8 +170,8 @@ export const PanelAgenda = async ({ searchParams }) => {
 
             { agenda &&
                 <>
-                    <AgendaGroup title="Comidas" reservations={lunches} />
-                    <AgendaGroup title="Cenas" reservations={dinners} />
+                    <AgendaGroup title="Comidas" reservations={lunches} dayReservations={agenda.reservations} capacity={agenda.capacity} />
+                    <AgendaGroup title="Cenas" reservations={dinners} dayReservations={agenda.reservations} capacity={agenda.capacity} />
                 </>
             }
         </section>
