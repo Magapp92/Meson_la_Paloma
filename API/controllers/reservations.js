@@ -54,12 +54,13 @@ const findReservationByToken = async token => {
 
 /* Las mesas en uso, las reservas confirmadas de un día y los bloqueos que pisan ese día.
 excludeId (opcional): una reserva que no se cuenta, la que se está modificando, para que su propia mesa no la bloquee.
+De cada reserva, la mesa y la hora (para las mesas libres) y las personas y la duración (para el aforo).
 Los bloqueos sirven para rechazar una hora bloqueada aunque alguien se salte el formulario (que ya no la ofrece) */
 const getDayBookings = ( date, excludeId ) => Promise.all([
     Table.find({ active: true }).lean(),
     Reservation.find(
         { date, status: 'confirmed', ...( excludeId && { _id: { $ne: excludeId } } ) },
-        { table: 1, time: 1, status: 1 }
+        { table: 1, time: 1, status: 1, partySize: 1, durationMinutes: 1 }
     ).lean(),
     Block.find({ start: { $lt: toMoment( date, 24 * 60 ) }, end: { $gt: toMoment( date, 0 ) } }, { start: 1, end: 1 }).lean()
 ])

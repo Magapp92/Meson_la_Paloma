@@ -143,6 +143,19 @@ describe( 'GET /api/availability (getAvailability)', () => {
         assert.ok( !times.includes( '22:00' ) )
     })
 
+    /* Un grupo de 44 apuntado por la dueña a las 21:00, sin mesa: las mesas siguen libres, pero no caben 4 personas más
+    en las horas que coinciden con él. Comprueba que la consulta trae las personas y la duración de cada reserva */
+    test( 'quita las horas que no caben en el aforo por una reserva de la dueña', async () => {
+        fake.insertReservation({ date: '2026-12-01', time: '21:00', partySize: 44, name: 'Comida de grupo', phone: '600000000', source: 'owner', durationMinutes: 90, token: 'G'.repeat( 32 ) })
+
+        const { res } = await askAvailability({ date: '2026-12-01', partySize: '4' })
+        const { times } = res.body.data
+
+        assert.ok( times.includes( '19:30' ) )
+        assert.ok( !times.includes( '21:00' ) )
+        assert.ok( times.includes( '13:00' ) )
+    })
+
     /* Un bloqueo de otro día no quita ninguna hora */
     test( 'un bloqueo de otro día no afecta', async () => {
         fake.insertBlock({ start: '2026-12-02 00:00', end: '2026-12-03 00:00' })
