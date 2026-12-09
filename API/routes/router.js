@@ -6,7 +6,7 @@ const { getAvailability, getDays } = require( '../controllers/availability' )
 const { postReservation, getReservation, cancelReservation, updateReservation } = require( '../controllers/reservations' )
 const { runReminders } = require( '../controllers/reminders' )
 const { getBlocks, postBlock, getAffectedReservations, deleteBlock } = require( '../controllers/blocks' )
-const { getDayAgenda, postOwnerReservation, cancelOwnerReservation } = require( '../controllers/admin-reservations' )
+const { getDayAgenda, postOwnerReservation, updateOwnerReservation, cancelOwnerReservation } = require( '../controllers/admin-reservations' )
 const { fail } = require( '../controllers/http' )
 const { createReservationLimiter, changeReservationLimiter, readLimiter, isInternalRequest } = require( '../middlewares/rate-limit' )
 
@@ -77,6 +77,10 @@ router.route( '/admin/blocks/affected' )
 router.route( '/admin/reservations' )
     .get( getDayAgenda )
     .post( postOwnerReservation )
+
+/* Cambiar una reserva desde el panel */
+router.route( '/admin/reservations/:id' )
+    .patch( updateOwnerReservation )
 
 /* Cancelar una reserva desde el panel. Si es de la web, el cliente recibe su correo de cancelación */
 router.route( '/admin/reservations/:id/cancel' )

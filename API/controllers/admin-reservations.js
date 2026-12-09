@@ -66,12 +66,37 @@ const getDayAgenda = async ( req, res, next ) => {
     }
 }
 
-/* Las mesas en uso, las reservas confirmadas y los cierres de un día: lo que hace falta para los avisos */
-const getDayData = date => Promise.all([
+/* Las mesas en uso, las reservas confirmadas y los cierres de un día: lo que hace falta para los avisos.
+excludeId (opcional): una reserva que no se cuenta, la que se está cambiando, para que no choque consigo misma */
+const getDayData = ( date, excludeId ) => Promise.all([
     Table.find({ active: true }, { seats: 1, active: 1 }).lean(),
-    Reservation.find({ date, status: 'confirmed' }, { time: 1, status: 1, partySize: 1, durationMinutes: 1 }).lean(),
+    Reservation.find(
+        { date, status: 'confirmed', ...( excludeId && { _id: { $ne: excludeId } } ) },
+        { time: 1, status: 1, partySize: 1, durationMinutes: 1 }
+    ).lean(),
     Block.find({ start: { $lt: toMoment( date, 24 * 60 ) }, end: { $gt: toMoment( date, 0 ) } }, { start: 1, end: 1, reason: 1 }).lean()
 ])
+
+/* Los avisos que se dan a la dueña antes de apuntar o cambiar una reserva (lo decidió la usuaria):
+- que habría más gente que sitios en algún momento (el aforo);
+- que cae dentro de un cierre que ella misma puso.
+Devuelve la lista de frases (vacía si no hay ninguno). excludeId: la reserva que se está cambiando */
+const getWarnings = async ({ date, time, partySize, durationMinutes, excludeId }) => {
+    const [ tables, reservations, blocks ] = await getDayData( date, excludeId )
+    const warnings = []
+
+    if ( !fitsCapacity({ tables, reservations, time, partySize, durationMinutes }) ) {
+        const capacity = tables.reduce( ( total, table ) => total + table.seats, 0 )
+        warnings.push( `Con esta reserva habría más gente que sitios (${ capacity }) en algún momento.` )
+    }
+
+    const block = blocks.find( item => isTimeBlocked({ date, time, durationMinutes, blocks: [ item ] }) )
+    if ( block ) {
+        warnings.push( block.reason ? `Ese tiempo está cerrado: «${ block.reason }».` : 'Ese tiempo está cerrado.' )
+    }
+
+    return warnings
+}
 
 /* POST /api/admin/reservations
 Apunta una reserva hecha en persona o por teléfono. Recibe { date, time, partySize, durationMinutes?, name, phone,
@@ -92,18 +117,7 @@ const postOwnerReservation = async ( req, res, next ) => {
         const error = validateOwnerReservation({ date, time, partySize, durationMinutes, name, phone, email, notes })
         if ( error ) return fail( res, 400, error )
 
-        const [ tables, reservations, blocks ] = await getDayData( date )
-
-        const warnings = []
-        if ( !fitsCapacity({ tables, reservations, time, partySize, durationMinutes }) ) {
-            const capacity = tables.reduce( ( total, table ) => total + table.seats, 0 )
-            warnings.push( `Con esta reserva habría más gente que sitios (${ capacity }) en algún momento.` )
-        }
-        const block = blocks.find( item => isTimeBlocked({ date, time, durationMinutes, blocks: [ item ] }) )
-        if ( block ) {
-            warnings.push( block.reason ? `Ese tiempo está cerrado: «${ block.reason }».` : 'Ese tiempo está cerrado.' )
-        }
-
+        const warnings = await getWarnings({ date, time, partySize, durationMinutes })
         if ( warnings.length > 0 && body.confirm !== true ) {
             return res.status( 409 ).json({ message: 'Revisa estos avisos antes de apuntarla', data: { warnings } })
         }
@@ -121,6 +135,51 @@ const postOwnerReservation = async ( req, res, next ) => {
         res.status( 201 ).json({
             message: 'Reserva apuntada',
             data: toAgendaReservation( reservation )
+        })
+    } catch ( error ) {
+        next( error )
+    }
+}
+
+/* PATCH /api/admin/reservations/:id
+Cambia una reserva desde el panel (la dueña ya ha hablado con el cliente). Recibe los mismos datos que al apuntarla:
+{ date, time, partySize, durationMinutes?, name, phone, notes?, confirm? }, con las mismas comprobaciones y los mismos
+avisos (aforo y cierre, sin contarse a sí misma). El correo no se cambia aquí.
+De momento solo cambia las reservas apuntadas por la dueña: las de la web necesitan mesa y correo (siguiente paso).
+- Si no existe, 404; si está cancelada, 409: no se puede cambiar una reserva cancelada */
+const updateOwnerReservation = async ( req, res, next ) => {
+    try {
+        const { id } = req.params
+        if ( !/^[0-9a-f]{24}$/i.test( id ) ) return fail( res, 404, NOT_FOUND_MESSAGE )
+
+        const existing = await Reservation.findOne({ _id: id }).lean()
+        if ( !existing ) return fail( res, 404, NOT_FOUND_MESSAGE )
+        if ( existing.status === 'cancelled' ) return fail( res, 409, 'Esa reserva está cancelada' )
+        if ( existing.source !== 'owner' ) return fail( res, 409, 'Las reservas de la web todavía no se pueden cambiar desde el panel' )
+
+        const body = req.body ?? {}
+        const { date, time, partySize, name, phone, notes } = body
+        const durationMinutes = body.durationMinutes ?? BOOKING_RULES.durationMinutes
+
+        const error = validateOwnerReservation({ date, time, partySize, durationMinutes, name, phone, notes })
+        if ( error ) return fail( res, 400, error )
+
+        const warnings = await getWarnings({ date, time, partySize, durationMinutes, excludeId: existing._id })
+        if ( warnings.length > 0 && body.confirm !== true ) {
+            return res.status( 409 ).json({ message: 'Revisa estos avisos antes de cambiarla', data: { warnings } })
+        }
+
+        /* Solo si sigue confirmada: si la han cancelado mientras tanto, no se cambia */
+        const updated = await Reservation.findOneAndUpdate(
+            { _id: existing._id, status: 'confirmed' },
+            { date, time, partySize, durationMinutes, name, phone, notes: notes ?? '', expiresAt: getStartOfNextDayInMadrid( date ) },
+            { returnDocument: 'after' }
+        ).lean()
+        if ( !updated ) return fail( res, 409, 'Esa reserva está cancelada' )
+
+        res.status( 200 ).json({
+            message: 'Reserva cambiada',
+            data: toAgendaReservation( updated )
         })
     } catch ( error ) {
         next( error )
@@ -172,5 +231,6 @@ const cancelOwnerReservation = async ( req, res, next ) => {
 module.exports = {
     getDayAgenda,
     postOwnerReservation,
+    updateOwnerReservation,
     cancelOwnerReservation
 }

@@ -7,7 +7,7 @@ const fake = require( '../test-helpers/fake-db' )
 
 /* Los dobles tienen que estar en require.cache antes de cargar el controller */
 fake.install()
-const { getDayAgenda, postOwnerReservation, cancelOwnerReservation } = require( './admin-reservations' )
+const { getDayAgenda, postOwnerReservation, updateOwnerReservation, cancelOwnerReservation } = require( './admin-reservations' )
 
 /* El remitente y la web, para los correos de cancelación */
 process.env.SITE_URL = 'http://localhost:3000'
@@ -190,4 +190,62 @@ test( 'con un id que no existe o mal escrito responde 404', async () => {
         assert.equal( res.statusCode, 404 )
         assert.equal( res.body.message, 'Esa reserva no existe' )
     }
+})
+/* ---------- Cambiar desde el panel (updateOwnerReservation) ---------- */
+
+const update = ( id, body ) => fake.callHandler( updateOwnerReservation, { params: { id }, body } )
+
+/* Una reserva apuntada por la dueña: 12 personas el sábado 5 a las 13:30 */
+const storedOwnerReservation = ( overrides = {} ) => fake.insertReservation({
+    date: '2026-12-05', time: '13:30', partySize: 12, durationMinutes: 90, name: 'Comida de Ana', phone: '600123456',
+    source: 'owner', token: 'K'.repeat( 32 ), ...overrides
+})
+
+test( 'cambia día, hora, personas, duración y notas de una reserva de la dueña', async () => {
+    const reservation = storedOwnerReservation()
+
+    const { res } = await update( reservation._id, ownerBody({ date: '2026-12-12', time: '14:00', partySize: 15, durationMinutes: 180, notes: 'Tarta' }) )
+
+    assert.equal( res.statusCode, 200 )
+    assert.equal( res.body.message, 'Reserva cambiada' )
+    const saved = fake.store.reservations[ 0 ]
+    assert.equal( saved.date, '2026-12-12' )
+    assert.equal( saved.time, '14:00' )
+    assert.equal( saved.partySize, 15 )
+    assert.equal( saved.durationMinutes, 180 )
+    assert.equal( saved.notes, 'Tarta' )
+})
+
+test( 'al cambiar no choca consigo misma en el aforo', async () => {
+    /* 44 personas: si se contara a sí misma, con 45 se pasaría (89 de 46) */
+    const reservation = storedOwnerReservation({ partySize: 44 })
+
+    const { res } = await update( reservation._id, ownerBody({ partySize: 45 }) )
+
+    assert.equal( res.statusCode, 200 )
+})
+
+test( 'avisa del aforo con las demás reservas y, confirmando, la cambia', async () => {
+    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 40, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'L'.repeat( 32 ) })
+    const reservation = storedOwnerReservation({ partySize: 4 })
+
+    const asked = await update( reservation._id, ownerBody({ partySize: 10 }) )
+    assert.equal( asked.res.statusCode, 409 )
+    assert.equal( asked.res.body.data.warnings.length, 1 )
+
+    const confirmed = await update( reservation._id, ownerBody({ partySize: 10, confirm: true }) )
+    assert.equal( confirmed.res.statusCode, 200 )
+})
+
+test( 'un lunes, una cancelada, una de la web o una que no existe no se cambian', async () => {
+    const owner = storedOwnerReservation()
+    assert.equal( ( await update( owner._id, ownerBody({ date: '2026-12-07' }) ) ).res.statusCode, 400 )
+
+    const cancelled = storedOwnerReservation({ status: 'cancelled', token: 'M'.repeat( 32 ) })
+    assert.equal( ( await update( cancelled._id, ownerBody() ) ).res.body.message, 'Esa reserva está cancelada' )
+
+    const web = fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', email: 'luis@ejemplo.es', table: 1, token: 'N'.repeat( 32 ) })
+    assert.equal( ( await update( web._id, ownerBody() ) ).res.statusCode, 409 )
+
+    assert.equal( ( await update( 'f'.repeat( 24 ), ownerBody() ) ).res.statusCode, 404 )
 })
