@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Button } from '@components/button/button.jsx'
 import { toWords } from '@lib/closure-text.js'
-import { createOwnerReservation } from '@lib/reservation-actions.js'
+import { createOwnerReservation, changeReservation } from '@lib/reservation-actions.js'
 import './panel.css'
 
 /* Las duraciones que puede elegir la dueña, de la más corta a la más larga. 90 minutos es la de siempre */
@@ -39,11 +39,25 @@ const capitalize = text => text.charAt( 0 ).toUpperCase() + text.slice( 1 )
 3. who: ¿quién? Nombre, teléfono y notas (si quiere).
 4. review: ¿la apunto así? El resumen y "Sí, apuntar". Si la API avisa de algo (más gente que sitios, un tramo
    cerrado), se enseña el aviso y el botón pasa a "Sí, apuntar igualmente".
+Sirve también para cambiar una reserva: con reservation (la de la agenda), empieza con sus datos puestos y guarda el cambio.
+Si es de la web, sigue siendo de 2 a 6 personas y de 1 hora y media, y si cambia el día, la hora o las personas
+se avisa de que al cliente le llegará un correo.
 Es de cliente porque cambia de pantalla sin recargar */
-export const OwnerReservationForm = ({ initialDate = '' }) => {
+export const OwnerReservationForm = ({ initialDate = '', reservation = null }) => {
+
+    const isChange = reservation !== null
+    const isWeb = isChange && reservation.source !== 'owner'
+    const maxPeople = isWeb ? 6 : 50
+    const minPeople = isWeb ? 2 : 1
 
     const [ step, setStep ] = useState( 'when' )
-    const [ fields, setFields ] = useState({ date: initialDate, time: '', partySize: '', durationMinutes: '90', name: '', phone: '', notes: '' })
+    const [ fields, setFields ] = useState( isChange
+        ? {
+            date: reservation.date, time: reservation.time, partySize: String( reservation.partySize ),
+            durationMinutes: String( reservation.durationMinutes ), name: reservation.name, phone: reservation.phone, notes: reservation.notes
+        }
+        : { date: initialDate, time: '', partySize: '', durationMinutes: '90', name: '', phone: '', notes: '' }
+    )
     const [ error, setError ] = useState( '' )
     const [ warnings, setWarnings ] = useState( [] )
     const [ isSaving, setIsSaving ] = useState( false )
@@ -73,7 +87,9 @@ export const OwnerReservationForm = ({ initialDate = '' }) => {
 
         if ( step === 'howMany' ) {
             const people = Number( fields.partySize )
-            if ( !Number.isInteger( people ) || people < 1 || people > 50 ) return setError( 'Escribe cuántas personas son (de 1 a 50)' )
+            if ( !Number.isInteger( people ) || people < minPeople || people > maxPeople ) {
+                return setError( `Escribe cuántas personas son (de ${ minPeople } a ${ maxPeople })` )
+            }
             return goTo( 'who' )
         }
 
@@ -83,13 +99,14 @@ export const OwnerReservationForm = ({ initialDate = '' }) => {
         goTo( 'review' )
     }
 
-    /* Sí, apuntar: la envía en el servidor. Si sale bien, la acción lleva a la agenda de ese día y aquí ya no vuelve nada.
-    Si la API avisa de algo, se enseñan los avisos; la segunda vez se envía con confirm: true para apuntarla igualmente */
+    /* Sí, apuntar (o cambiar): la envía en el servidor. Si sale bien, la acción lleva a la agenda de ese día y aquí ya no
+    vuelve nada. Si la API avisa de algo, se enseñan los avisos; la segunda vez se envía con confirm: true para guardarla igualmente */
     const save = async () => {
         setIsSaving( true )
         setError( '' )
 
-        const result = await createOwnerReservation({
+        const send = isChange ? data => changeReservation( reservation.id, data ) : createOwnerReservation
+        const result = await send({
             date: fields.date,
             time: fields.time,
             partySize: Number( fields.partySize ),
@@ -108,10 +125,13 @@ export const OwnerReservationForm = ({ initialDate = '' }) => {
     /* 4. El resumen */
     if ( step === 'review' ) {
         const duration = DURATIONS.find( item => String( item.minutes ) === fields.durationMinutes )?.label.replace( ' (lo normal)', '' )
+        /* Si es de la web y cambia el día, la hora o las personas, la API manda al cliente el correo del cambio */
+        const sendsEmail = isWeb && ( fields.date !== reservation.date || fields.time !== reservation.time || fields.partySize !== String( reservation.partySize ) )
+        const verb = isChange ? 'cambiar' : 'apuntar'
 
         return (
             <div className="ClosureForm">
-                <h1 className="PanelPage-title">La reserva</h1>
+                <h1 className="PanelPage-title">{ isChange ? 'La reserva cambiada' : 'La reserva' }</h1>
                 <div className="PanelClosure">
                     <p className="PanelClosure-when">{ capitalize( toWords( fields.date ) ) }</p>
                     <p className="PanelClosure-hours">{fields.time} · {fields.partySize} { fields.partySize === '1' ? 'persona' : 'personas' } · {duration}</p>
@@ -123,15 +143,17 @@ export const OwnerReservationForm = ({ initialDate = '' }) => {
                 { warnings.length > 0 &&
                     <div className="ClosureForm-warning" role="alert">
                         { warnings.map( warning => <p key={warning} className="ClosureForm-warningTitle">⚠ {warning}</p> ) }
-                        <p className="ClosureForm-warningText">Puedes apuntarla igualmente o volver a cambiar algo.</p>
+                        <p className="ClosureForm-warningText">Puedes {verb}la igualmente o volver a cambiar algo.</p>
                     </div>
                 }
+
+                { sendsEmail && <p className="PanelPage-text">Le llegará un correo avisándole del cambio.</p> }
 
                 { error && <p className="PanelLogin-error" role="alert">{error}</p> }
 
                 <div className="ClosureForm-actions">
                     <Button onClick={save} disabled={isSaving}>
-                        { isSaving ? 'Apuntando…' : warnings.length > 0 ? 'Sí, apuntar igualmente' : 'Sí, apuntar' }
+                        { isSaving ? ( isChange ? 'Cambiando…' : 'Apuntando…' ) : warnings.length > 0 ? `Sí, ${ verb } igualmente` : `Sí, ${ verb }` }
                     </Button>
                     <Button variant="ghost" disabled={isSaving} onClick={ () => goTo( 'when' ) }>← Cambiar</Button>
                 </div>
@@ -161,14 +183,17 @@ export const OwnerReservationForm = ({ initialDate = '' }) => {
                     <h1 className="PanelPage-title">¿Cuántos?</h1>
                     <label className="PanelField">
                         <span className="PanelField-label">Personas</span>
-                        <input className="PanelField-input" type="number" name="partySize" min="1" max="50" inputMode="numeric" value={fields.partySize} onChange={changeField} />
+                        <input className="PanelField-input" type="number" name="partySize" min={minPeople} max={maxPeople} inputMode="numeric" value={fields.partySize} onChange={changeField} />
                     </label>
-                    <label className="PanelField">
-                        <span className="PanelField-label">¿Cuánto tiempo?</span>
-                        <select className="PanelField-input" name="durationMinutes" value={fields.durationMinutes} onChange={changeField}>
-                            { DURATIONS.map( item => <option key={item.minutes} value={item.minutes}>{item.label}</option> ) }
-                        </select>
-                    </label>
+                    {/* Las de la web duran siempre 1 hora y media: no se elige */}
+                    { !isWeb &&
+                        <label className="PanelField">
+                            <span className="PanelField-label">¿Cuánto tiempo?</span>
+                            <select className="PanelField-input" name="durationMinutes" value={fields.durationMinutes} onChange={changeField}>
+                                { DURATIONS.map( item => <option key={item.minutes} value={item.minutes}>{item.label}</option> ) }
+                            </select>
+                        </label>
+                    }
                 </>
             }
 

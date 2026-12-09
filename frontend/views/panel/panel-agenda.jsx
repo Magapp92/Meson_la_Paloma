@@ -55,8 +55,9 @@ const getPeakPeople = ( groupReservations, dayReservations ) => Math.max( 0, ...
 }))
 
 /* Pide a la API la agenda de un día (GET /api/admin/reservations), con la clave interna.
-cache 'no-store': se pide en cada visita, porque entran reservas nuevas. Si falla, null y la página muestra un aviso */
-const getAgenda = async date => {
+cache 'no-store': se pide en cada visita, porque entran reservas nuevas. Si falla, null y la página muestra un aviso.
+La usa también la página de cambiar una reserva (panel-edit-reservation.jsx) para buscar la reserva */
+export const getAgenda = async date => {
     try {
         const res = await fetch( `${ process.env.API_URL }/admin/reservations?date=${ date }`, { headers: getInternalHeaders(), cache: 'no-store' })
 
@@ -73,8 +74,9 @@ const getAgenda = async date => {
 /* Una tanda de reservas (comidas o cenas): el título con cuántas personas suma, cuántos sitios quedan
 (contando el momento con más gente) y una tarjeta por reserva.
 - dayReservations: todas las del día, para contar bien el momento con más gente.
-- capacity: el aforo (los sitios del local) */
-const AgendaGroup = ({ title, reservations, dayReservations, capacity }) => {
+- capacity: el aforo (los sitios del local).
+- date: el día, para el botón de cambiar cada reserva */
+const AgendaGroup = ({ title, reservations, dayReservations, capacity, date }) => {
 
     const people = reservations.reduce( ( total, reservation ) => total + reservation.partySize, 0 )
     /* Los sitios que quedan en el momento con más gente: los que se pueden dar todavía en toda la tanda */
@@ -114,7 +116,13 @@ const AgendaGroup = ({ title, reservations, dayReservations, capacity }) => {
                         </a>
                         { reservation.notes && <p className="PanelReservation-notes">«{reservation.notes}»</p> }
                         <p className="PanelReservation-source">{ reservation.source === 'owner' ? 'Apuntada en el mesón' : 'Reservada por la web' }</p>
-                        <CancelReservation id={reservation.id} name={reservation.name} source={reservation.source} />
+                        {/* Cambiar y cancelar, uno al lado del otro */}
+                        <div className="PanelReservation-actions">
+                            <div className="RemoveClosure">
+                                <Button href={`${ ROUTES.PANEL_EDIT_RESERVATION }?dia=${ date }&id=${ reservation.id }`} variant="ghost">Cambiar reserva</Button>
+                            </div>
+                            <CancelReservation id={reservation.id} name={reservation.name} source={reservation.source} />
+                        </div>
                     </li>
                 )}
             </ul>
@@ -177,8 +185,8 @@ export const PanelAgenda = async ({ searchParams }) => {
 
             { agenda &&
                 <>
-                    <AgendaGroup title="Comidas" reservations={lunches} dayReservations={agenda.reservations} capacity={agenda.capacity} />
-                    <AgendaGroup title="Cenas" reservations={dinners} dayReservations={agenda.reservations} capacity={agenda.capacity} />
+                    <AgendaGroup title="Comidas" reservations={lunches} dayReservations={agenda.reservations} capacity={agenda.capacity} date={date} />
+                    <AgendaGroup title="Cenas" reservations={dinners} dayReservations={agenda.reservations} capacity={agenda.capacity} date={date} />
                 </>
             }
         </section>

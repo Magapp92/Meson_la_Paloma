@@ -368,6 +368,18 @@
     color: var(--faint);
 }
 
+/* "Cambiar reserva" y "Cancelar reserva" en fila; si no caben (móvil estrecho), uno debajo del otro */
+.PanelReservation-actions{
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: .75rem;
+}
+
+/* Mientras pregunta si cancelar, la pregunta ocupa todo el ancho debajo de los botones */
+.PanelReservation-actions .RemoveClosure--asking{
+    flex-basis: 100%;
+}
+
 
 /* QUITAR UN CIERRE Y CANCELAR UNA RESERVA */
 

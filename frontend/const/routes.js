@@ -17,5 +17,6 @@ export const ROUTES = Object.freeze({
     PANEL_CLOSURES: '/panel/cierres',
     PANEL_NEW_CLOSURE: '/panel/cierres/nuevo',
     PANEL_AGENDA: '/panel/reservas',
-    PANEL_NEW_RESERVATION: '/panel/reservas/nueva'
+    PANEL_NEW_RESERVATION: '/panel/reservas/nueva',
+    PANEL_EDIT_RESERVATION: '/panel/reservas/cambiar'
 })

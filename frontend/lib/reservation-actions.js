@@ -63,3 +63,31 @@ export const cancelReservation = async id => {
         return { error: 'No se ha podido cancelar la reserva. Vuelve a intentarlo en un momento.' }
     }
 }
+
+/* Cambia una reserva desde el panel (PATCH /api/admin/reservations/:id). Recibe el id y los mismos datos que al
+apuntarla. Devuelve, como al apuntar, { warnings } o { error }; aquí el error también puede ser un 409 con mensaje
+(una de la web sin mesa libre a esa hora, o una que ya está cancelada) o un 404 (ya no existe).
+Si se guarda, lleva a la agenda del día nuevo. El id viene del navegador: encodeURIComponent impide que cambie la dirección */
+export const changeReservation = async ( id, reservation ) => {
+    if ( !( await hasSession() ) ) redirect( ROUTES.PANEL_LOGIN )
+
+    const changeError = 'No se ha podido cambiar la reserva. Vuelve a intentarlo en un momento.'
+
+    try {
+        const res = await fetch( `${ process.env.API_URL }/admin/reservations/${ encodeURIComponent( String( id ) ) }`, {
+            method: 'PATCH',
+            headers: { ...getInternalHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify( reservation ),
+            cache: 'no-store'
+        })
+        const body = await res.json().catch( () => null )
+
+        if ( res.status === 409 && body?.data?.warnings ) return { warnings: body.data.warnings }
+        if ( [ 400, 404, 409 ].includes( res.status ) && body?.message ) return { error: body.message }
+        if ( !res.ok ) return { error: changeError }
+    } catch {
+        return { error: changeError }
+    }
+
+    redirect( `${ ROUTES.PANEL_AGENDA }?dia=${ encodeURIComponent( reservation.date ) }` )
+}
