@@ -61,9 +61,33 @@ const validateReservationForm = ({ date, time, partySize, name, phone, email, no
     return null
 }
 
+/* Los días de la semana en plural, en el orden de JavaScript (0 es domingo), para los mensajes de cerrado */
+const WEEKDAYS_PLURAL = Object.freeze([ 'domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados' ])
+
+/* La hora que separa el mediodía de la noche: lo de antes es una comida y lo de después, una cena.
+Es la misma frontera que usa la agenda del panel para separar comidas y cenas */
+const DINNER_FROM = '18:00'
+
+/* ¿Abre el mesón ese día y a esa hora? Los días y servicios fijos del horario (BOOKING_RULES.servicesByDay)
+están siempre cerrados, también para la dueña: lo decidió la usuaria (los lunes, y los domingos por la noche).
+Devuelve el mensaje si está cerrado ("Los lunes el mesón está cerrado") o null si abre */
+const validateOwnerOpening = ( date, time ) => {
+    const weekday = parseDate( date ).getUTCDay()
+    const services = BOOKING_RULES.servicesByDay[ weekday ]
+    const days = WEEKDAYS_PLURAL[ weekday ]
+
+    if ( services.length === 0 ) return `Los ${ days } el mesón está cerrado`
+    if ( time >= DINNER_FROM && !services.includes( 'dinner' ) ) return `Los ${ days } por la noche el mesón está cerrado`
+    if ( time < DINNER_FROM && !services.includes( 'lunch' ) ) return `Los ${ days } a mediodía el mesón está cerrado`
+
+    return null
+}
+
 /* Comprueba que los datos de una reserva que apunta la dueña en el panel están bien escritos.
-Solo el formato: la dueña puede apuntar fuera de las reglas de la web (otra hora, más gente, un día cerrado…),
-y eso no es un error sino un aviso que decide ella. Por eso aquí no se miran las franjas ni la antelación.
+Sobre todo el formato: la dueña puede apuntar fuera de las reglas de la web (otra hora, más gente, con poca
+antelación…), y eso no es un error. Por eso aquí no se miran las franjas ni la antelación.
+Lo único que no puede es apuntar cuando el mesón no abre nunca (los lunes, los domingos por la noche):
+eso lo comprueba validateOwnerOpening, al final.
 - date 'AAAA-MM-DD' que exista y time 'HH:MM' de 00:00 a 23:59.
 - partySize: un número entero de 1 a 50 (un grupo o un evento).
 - durationMinutes (opcional): de 15 minutos a 12 horas.
@@ -89,7 +113,7 @@ const validateOwnerReservation = ({ date, time, partySize, durationMinutes, name
     }
     if ( notes !== undefined && ( typeof notes !== 'string' || notes.length > FIELD_LIMITS.notes ) ) return `Las notas pueden tener como mucho ${ FIELD_LIMITS.notes } caracteres`
 
-    return null
+    return validateOwnerOpening( date, time )
 }
 
 /* La fecha tiene que estar entre hoy y dentro de maxDaysAhead días (en hora de Madrid) */

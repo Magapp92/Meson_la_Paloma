@@ -102,11 +102,19 @@ test( 'dueña: una reserva correcta no da error, con o sin correo, notas y durac
     assert.equal( validateOwnerReservation( ownerForm({ email: '' }) ), null )
 })
 
-test( 'dueña: admite lo que la web no deja (1 persona, 50, una hora fuera de servicio o un lunes)', () => {
+test( 'dueña: admite lo que la web no deja (1 persona, 50 o una hora fuera de las franjas)', () => {
     assert.equal( validateOwnerReservation( ownerForm({ partySize: 1 }) ), null )
     assert.equal( validateOwnerReservation( ownerForm({ partySize: 50 }) ), null )
     assert.equal( validateOwnerReservation( ownerForm({ time: '18:10' }) ), null )
-    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-12-07' }) ), null )
+})
+
+test( 'dueña: los lunes y los domingos por la noche el mesón está cerrado, también para ella', () => {
+    /* El 7 de diciembre es lunes y el 6, domingo (el domingo solo hay comidas) */
+    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-12-07' }) ), 'Los lunes el mesón está cerrado' )
+    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-12-06', time: '21:00' }) ), 'Los domingos por la noche el mesón está cerrado' )
+    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-12-06', time: '18:00' }) ), 'Los domingos por la noche el mesón está cerrado' )
+    /* El domingo a mediodía sí abre */
+    assert.equal( validateOwnerReservation( ownerForm({ date: '2026-12-06', time: '14:00' }) ), null )
 })
 
 test( 'dueña: rechaza fechas, horas y personas mal escritas o fuera de rango', () => {

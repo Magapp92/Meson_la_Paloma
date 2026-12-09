@@ -100,6 +100,16 @@ test( 'con datos mal escritos responde 400 y no guarda nada', async () => {
     assert.equal( fake.store.reservations.length, 0 )
 })
 
+test( 'un lunes responde 400 «Los lunes el mesón está cerrado» y no guarda, ni confirmando', async () => {
+    for ( const confirm of [ undefined, true ] ) {
+        const { res } = await postOwner( ownerBody({ date: '2026-12-07', confirm }) )
+
+        assert.equal( res.statusCode, 400 )
+        assert.equal( res.body.message, 'Los lunes el mesón está cerrado' )
+    }
+    assert.equal( fake.store.reservations.length, 0 )
+})
+
 test( 'si se pasa del aforo avisa (409) y no guarda; con confirm: true la apunta', async () => {
     fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 40, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'E'.repeat( 32 ) })
 
