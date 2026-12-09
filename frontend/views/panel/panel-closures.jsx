@@ -6,6 +6,7 @@ import { Button } from '@components/button/button.jsx'
 import { hasSession } from '@lib/admin-session.js'
 import { getInternalHeaders } from '@lib/internal-headers.js'
 import { describeClosure } from '@lib/closure-text.js'
+import { RemoveClosure } from './remove-closure.jsx'
 import './panel.css'
 
 /* Pide a la API los cierres que aún no han terminado (GET /api/admin/blocks), con la clave interna.
@@ -65,6 +66,7 @@ export const PanelClosures = async () => {
                                 <p className="PanelClosure-when">{when}</p>
                                 <p className="PanelClosure-hours">{hours}</p>
                                 { closure.reason && <p className="PanelClosure-reason">«{closure.reason}»</p> }
+                                <RemoveClosure id={closure.id} />
                             </li>
                         )
                     })}

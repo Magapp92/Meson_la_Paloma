@@ -174,6 +174,55 @@
 }
 
 
+/* QUITAR UN CIERRE */
+
+/* El botón de quitar, separado del texto de la tarjeta y algo más grande que los de la web */
+.RemoveClosure{
+    margin-top: .75rem;
+}
+.RemoveClosure .Button{
+    min-height: 3.25rem;
+    padding-inline: 1.5rem;
+
+    font-size: 1.1rem;
+}
+
+/* Mientras pregunta: una línea encima la separa del resto de la tarjeta */
+.RemoveClosure--asking{
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+
+    display: grid;
+    gap: .6rem;
+}
+
+/* "¿Quitar este cierre?": grande y en negrita */
+.RemoveClosure-question{
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+/* Lo que pasará al quitarlo, en gris claro */
+.RemoveClosure-text{
+    font-size: 1.1rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+/* "Sí, quitar" y "No", en fila si caben */
+.RemoveClosure-actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+/* Mientras se quita, los botones apagados */
+.RemoveClosure .Button:disabled{
+    opacity: .5;
+    cursor: wait;
+}
+
+
 /* CREAR UN CIERRE */
 
 /* El formulario por pasos: cada cosa debajo de la anterior, con bastante aire */

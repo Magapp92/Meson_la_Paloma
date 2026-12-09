@@ -52,3 +52,25 @@ export const createClosure = async ({ start, end, reason }) => {
 
     redirect( ROUTES.PANEL_CLOSURES )
 }
+
+/* Quita un cierre (DELETE /api/admin/blocks/:id): la web vuelve a aceptar reservas en esas fechas.
+Recibe el id del cierre. Devuelve { ok: true } o { error } con un mensaje para la dueña.
+El id viene del navegador: encodeURIComponent impide que cambie la dirección de la API */
+export const deleteClosure = async id => {
+    if ( !( await hasSession() ) ) redirect( ROUTES.PANEL_LOGIN )
+
+    try {
+        const res = await fetch( `${ process.env.API_URL }/admin/blocks/${ encodeURIComponent( String( id ) ) }`, {
+            method: 'DELETE',
+            headers: getInternalHeaders(),
+            cache: 'no-store'
+        })
+
+        /* 404: ya no existía (por ejemplo, se quitó desde otra pestaña). Para la dueña el resultado es el mismo */
+        if ( !res.ok && res.status !== 404 ) return { error: 'No se ha podido quitar el cierre. Vuelve a intentarlo en otro momento.' }
+
+        return { ok: true }
+    } catch {
+        return { error: 'No se ha podido quitar el cierre. Vuelve a intentarlo en otro momento.' }
+    }
+}
