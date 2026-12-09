@@ -5,9 +5,11 @@ para crear un cierre (en el navegador): por eso está aquí y no dentro de una d
 
 /* Un día 'AAAA-MM-DD' escrito en palabras: 'sábado 14 de noviembre'.
 Se lee en UTC solo como fecha, para que la zona horaria del ordenador no cambie el día.
+Intl escribe una coma después del día de la semana ('sábado, 14 de noviembre'): la quitamos, que se lee mejor.
 Se exporta también para escribir el día de cada reserva en el aviso del formulario de cierres */
 export const toWords = date => new Intl.DateTimeFormat( 'es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' } )
     .format( new Date( `${ date }T00:00:00Z` ) )
+    .replace( ',', '' )
 
 /* El día anterior a 'AAAA-MM-DD' */
 const previousDay = date => new Date( Date.parse( `${ date }T00:00:00Z` ) - 24 * 60 * 60 * 1000 ).toISOString().slice( 0, 10 )
