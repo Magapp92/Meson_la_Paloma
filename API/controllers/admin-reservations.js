@@ -10,7 +10,11 @@ const { toMoment, isTimeBlocked } = require( '../services/blocks' )
 const { BOOKING_RULES } = require( '../services/booking-rules' )
 const { getStartOfNextDayInMadrid } = require( '../services/madrid-time' )
 const { validateDate, validateOwnerReservation } = require( '../services/reservation-validation' )
+const { sendEmailSafely } = require( '../services/notifications' )
+const { buildCancellationMessage } = require( '../emails/reservation-emails' )
 const { fail } = require( './http' )
+
+const NOT_FOUND_MESSAGE = 'Esa reserva no existe'
 
 /* Lo que ve la dueña de cada reserva en la agenda. Sin el código secreto ni los datos internos.
 Las reservas de antes no tienen source ni durationMinutes: cuentan como de la web y de 90 minutos */
@@ -123,8 +127,50 @@ const postOwnerReservation = async ( req, res, next ) => {
     }
 }
 
+/* PATCH /api/admin/reservations/:id/cancel
+Cancela una reserva desde el panel (la dueña ya ha llamado al cliente). Como al cancelar desde "Mi reserva",
+no se borra: cambia su estado a 'cancelled', así deja de ocupar sitio y queda en el historial.
+- Si es de la web y tiene correo, el cliente recibe su correo de cancelación (con la anulación del evento de su calendario).
+  Si el correo falla, la reserva se queda cancelada igual. Las que apunta la dueña no reciben correos.
+- La dueña puede cancelar cualquier reserva, también una que ya ha empezado.
+- Si ya estaba cancelada, responde igual que si la hubiera cancelado ahora, sin volver a mandar el correo.
+- Si el id no tiene la forma de los de Mongo o no existe, 404 */
+const cancelOwnerReservation = async ( req, res, next ) => {
+    try {
+        const { id } = req.params
+        if ( !/^[0-9a-f]{24}$/i.test( id ) ) return fail( res, 404, NOT_FOUND_MESSAGE )
+
+        /* Solo si sigue confirmada: si otra petición la canceló justo antes, no se cancela dos veces ni sale otro correo */
+        const cancelled = await Reservation.findOneAndUpdate(
+            { _id: id, status: 'confirmed' },
+            { status: 'cancelled' },
+            { returnDocument: 'after' }
+        ).lean()
+
+        if ( !cancelled ) {
+            const existing = await Reservation.findOne({ _id: id }).lean()
+            if ( !existing ) return fail( res, 404, NOT_FOUND_MESSAGE )
+
+            return res.status( 200 ).json({ message: 'Reserva cancelada', data: toAgendaReservation( existing ) })
+        }
+
+        if ( cancelled.source !== 'owner' && cancelled.email ) {
+            const { _id, date, time } = cancelled
+            await sendEmailSafely( () => buildCancellationMessage( cancelled ), 'cancelación desde el panel', { _id, date, time } )
+        }
+
+        res.status( 200 ).json({
+            message: 'Reserva cancelada',
+            data: toAgendaReservation( cancelled )
+        })
+    } catch ( error ) {
+        next( error )
+    }
+}
+
 /* Exportamos los controllers para el router */
 module.exports = {
     getDayAgenda,
-    postOwnerReservation
+    postOwnerReservation,
+    cancelOwnerReservation
 }

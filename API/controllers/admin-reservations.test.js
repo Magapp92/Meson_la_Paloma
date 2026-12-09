@@ -7,7 +7,11 @@ const fake = require( '../test-helpers/fake-db' )
 
 /* Los dobles tienen que estar en require.cache antes de cargar el controller */
 fake.install()
-const { getDayAgenda, postOwnerReservation } = require( './admin-reservations' )
+const { getDayAgenda, postOwnerReservation, cancelOwnerReservation } = require( './admin-reservations' )
+
+/* El remitente y la web, para los correos de cancelación */
+process.env.SITE_URL = 'http://localhost:3000'
+process.env.MAIL_FROM = 'meson@ejemplo.es'
 
 const askAgenda = date => fake.callHandler( getDayAgenda, { query: { date } })
 
@@ -140,4 +144,50 @@ test( 'con los dos avisos los devuelve juntos', async () => {
 
     assert.equal( res.body.data.warnings.length, 2 )
     assert.equal( res.body.data.warnings[ 1 ], 'Ese tiempo está cerrado.' )
+})
+/* ---------- Cancelar desde el panel (cancelOwnerReservation) ---------- */
+
+const cancel = id => fake.callHandler( cancelOwnerReservation, { params: { id } })
+
+test( 'cancela una reserva de la web y el cliente recibe el correo de cancelación con la anulación del calendario', async () => {
+    fake.resetMailer()
+    const reservation = fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', email: 'luis@ejemplo.es', table: 1, token: 'H'.repeat( 32 ) })
+
+    const { res } = await cancel( reservation._id )
+
+    assert.equal( res.statusCode, 200 )
+    assert.equal( res.body.message, 'Reserva cancelada' )
+    assert.equal( fake.store.reservations[ 0 ].status, 'cancelled' )
+    assert.equal( fake.mailer.calls.length, 1 )
+    assert.equal( fake.mailer.calls[ 0 ].to.email, 'luis@ejemplo.es' )
+    assert.ok( fake.mailer.calls[ 0 ].attachments[ 0 ].content.includes( 'METHOD:CANCEL' ) )
+})
+
+test( 'cancela una reserva apuntada por la dueña sin mandar ningún correo, aunque tenga correo', async () => {
+    fake.resetMailer()
+    const reservation = fake.insertReservation({ date: '2026-12-05', time: '13:30', partySize: 12, name: 'Ana', phone: '600123456', email: 'ana@ejemplo.es', source: 'owner', token: 'I'.repeat( 32 ) })
+
+    const { res } = await cancel( reservation._id )
+
+    assert.equal( res.statusCode, 200 )
+    assert.equal( fake.store.reservations[ 0 ].status, 'cancelled' )
+    assert.equal( fake.mailer.calls.length, 0 )
+})
+
+test( 'si ya estaba cancelada responde igual y no vuelve a mandar el correo', async () => {
+    fake.resetMailer()
+    const reservation = fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', email: 'luis@ejemplo.es', table: 1, status: 'cancelled', token: 'J'.repeat( 32 ) })
+
+    const { res } = await cancel( reservation._id )
+
+    assert.equal( res.statusCode, 200 )
+    assert.equal( fake.mailer.calls.length, 0 )
+})
+
+test( 'con un id que no existe o mal escrito responde 404', async () => {
+    for ( const id of [ 'f'.repeat( 24 ), 'abc' ] ) {
+        const { res } = await cancel( id )
+        assert.equal( res.statusCode, 404 )
+        assert.equal( res.body.message, 'Esa reserva no existe' )
+    }
 })
