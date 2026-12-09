@@ -1,0 +1,43 @@
+
+'use server'
+
+import { redirect } from 'next/navigation'
+import { ROUTES } from '@const/routes.js'
+import { hasSession } from '@lib/admin-session.js'
+import { getInternalHeaders } from '@lib/internal-headers.js'
+
+/* Acciones de servidor de las reservas del panel ('use server'): el formulario las llama desde el navegador,
+pero se ejecutan en el servidor. Como las de los cierres, cada una comprueba primero la sesión
+(una acción se puede llamar como una dirección más) y después habla con la API con la clave interna */
+
+/* Mensaje para la dueña si la API no responde o falla por algo inesperado */
+const SAVE_ERROR = 'No se ha podido apuntar la reserva. Vuelve a intentarlo en un momento.'
+
+/* Apunta una reserva hecha en persona o por teléfono (POST /api/admin/reservations).
+Recibe { date, time, partySize, durationMinutes, name, phone, notes, confirm }. Puede devolver:
+- { warnings }: la API avisa de algo (más gente que sitios, o un tramo cerrado) y no la ha guardado.
+  El formulario los enseña y, si la dueña confirma, vuelve a llamar con confirm: true.
+- { error }: un dato mal escrito (el mensaje de la API) o un fallo.
+Si se guarda, lleva a la agenda de ese día, donde ya aparece la reserva.
+redirect va fuera del try: Next lo hace lanzando un aviso especial que el catch no debe atrapar */
+export const createOwnerReservation = async reservation => {
+    if ( !( await hasSession() ) ) redirect( ROUTES.PANEL_LOGIN )
+
+    try {
+        const res = await fetch( `${ process.env.API_URL }/admin/reservations`, {
+            method: 'POST',
+            headers: { ...getInternalHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify( reservation ),
+            cache: 'no-store'
+        })
+        const body = await res.json().catch( () => null )
+
+        if ( res.status === 409 && body?.data?.warnings ) return { warnings: body.data.warnings }
+        if ( res.status === 400 && body?.message ) return { error: body.message }
+        if ( !res.ok ) return { error: SAVE_ERROR }
+    } catch {
+        return { error: SAVE_ERROR }
+    }
+
+    redirect( `${ ROUTES.PANEL_AGENDA }?dia=${ encodeURIComponent( reservation.date ) }` )
+}
