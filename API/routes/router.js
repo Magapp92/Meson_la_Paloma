@@ -6,6 +6,7 @@ const { getAvailability, getDays } = require( '../controllers/availability' )
 const { postReservation, getReservation, cancelReservation, updateReservation } = require( '../controllers/reservations' )
 const { runReminders } = require( '../controllers/reminders' )
 const { getBlocks, postBlock, getAffectedReservations, deleteBlock } = require( '../controllers/blocks' )
+const { getDayAgenda } = require( '../controllers/admin-reservations' )
 const { fail } = require( '../controllers/http' )
 const { createReservationLimiter, changeReservationLimiter, readLimiter, isInternalRequest } = require( '../middlewares/rate-limit' )
 
@@ -71,6 +72,10 @@ Va antes de /admin/blocks/:id por precaución: hoy /:id solo tiene DELETE y no s
 pero si algún día tuviera GET, "affected" se tomaría como un id si estuviera después */
 router.route( '/admin/blocks/affected' )
     .get( getAffectedReservations )
+
+/* La agenda de un día para el panel: ?date=AAAA-MM-DD */
+router.route( '/admin/reservations' )
+    .get( getDayAgenda )
 
 /* Un bloqueo: borrarlo */
 router.route( '/admin/blocks/:id' )
