@@ -6,6 +6,7 @@ const { buildConfirmationEmail } = require( './confirmation' )
 const { buildCalendarEvent } = require( './calendar-event' )
 const { buildCancellationEmail } = require( './cancellation' )
 const { buildReminderEmail } = require( './reminder' )
+const { buildOwnerNoticeEmail } = require( './owner-notice' )
 
 /* La versión del evento de calendario: los segundos de updatedAt de la reserva. Siempre crecen,
 así cada correo lleva un número mayor que el anterior y, con el mismo UID, el calendario actualiza
@@ -100,10 +101,30 @@ const buildReminderMessage = ( reservation, { isToday = false } = {} ) => {
     }
 }
 
+/* El aviso a la dueña (a OWNER_EMAIL) cuando un cliente reserva, cambia o cancela por la web.
+- kind: 'new', 'update' o 'cancel'.
+- previous (solo en un cambio): la reserva como estaba antes, para enseñar su día, hora y personas.
+Sin invitación de calendario: ella mira las reservas en la agenda del panel, y el botón la lleva a la de ese día */
+const buildOwnerNoticeMessage = ( reservation, kind, previous ) => ({
+    to: { email: process.env.OWNER_EMAIL },
+    ...buildOwnerNoticeEmail({
+        kind,
+        name: reservation.name,
+        phone: reservation.phone,
+        date: reservation.date,
+        time: reservation.time,
+        partySize: reservation.partySize,
+        notes: reservation.notes,
+        previous: previous && { date: previous.date, time: previous.time, partySize: previous.partySize },
+        agendaUrl: `${ process.env.SITE_URL }/panel/reservas?dia=${ reservation.date }`
+    })
+})
+
 /* Exportamos los correos para el controller de reservas */
 module.exports = {
     getSequence,
     buildReservationEmail,
     buildCancellationMessage,
-    buildReminderMessage
+    buildReminderMessage,
+    buildOwnerNoticeMessage
 }

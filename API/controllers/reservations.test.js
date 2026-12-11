@@ -1020,6 +1020,55 @@ describe( 'PATCH /api/reservations/:token/cancel (cancelReservation)', () => {
     })
 })
 
+describe( 'Aviso a la dueña (OWNER_EMAIL)', () => {
+
+    /* Pone OWNER_EMAIL solo durante el test y la quita al acabar, para no cambiar el resto de tests */
+    const withOwnerEmail = async run => {
+        process.env.OWNER_EMAIL = 'duena@ejemplo.es'
+        try {
+            await run()
+        } finally {
+            delete process.env.OWNER_EMAIL
+        }
+    }
+
+    test( 'al reservar le llega «Nueva reserva» después del correo del cliente, con el enlace a la agenda de ese día', () => withOwnerEmail( async () => {
+        await fake.callHandler( postReservation, { body: validBody() } )
+
+        assert.equal( fake.mailer.calls.length, 2 )
+        const notice = fake.mailer.calls[ 1 ]
+        assert.deepEqual( notice.to, { email: 'duena@ejemplo.es' } )
+        assert.equal( notice.subject, 'Nueva reserva: martes 1 de diciembre a las 21:00' )
+        assert.ok( notice.text.includes( 'http://localhost:3000/panel/reservas?dia=2026-12-01' ) )
+        assert.ok( notice.text.includes( '600 123 456' ) )
+    }))
+
+    test( 'al cambiar le llega «Reserva cambiada» con cómo era antes', () => withOwnerEmail( async () => {
+        storedReservation()
+
+        await fake.callHandler( updateReservation, { params: { token: TOKEN_A }, body: { date: '2026-12-01', time: '21:00', partySize: 2 } } )
+
+        assert.equal( fake.mailer.calls.length, 2 )
+        assert.equal( fake.mailer.calls[ 1 ].subject, 'Reserva cambiada: martes 1 de diciembre a las 21:00' )
+        assert.ok( fake.mailer.calls[ 1 ].text.includes( 'Antes: martes 1 de diciembre a las 13:00, 4 personas' ) )
+    }))
+
+    test( 'al cancelar le llega «Reserva cancelada»', () => withOwnerEmail( async () => {
+        storedReservation()
+
+        await fake.callHandler( cancelReservation, { params: { token: TOKEN_A } } )
+
+        assert.equal( fake.mailer.calls.length, 2 )
+        assert.equal( fake.mailer.calls[ 1 ].subject, 'Reserva cancelada: martes 1 de diciembre a las 13:00' )
+    }))
+
+    test( 'sin OWNER_EMAIL solo sale el correo del cliente', async () => {
+        await fake.callHandler( postReservation, { body: validBody() } )
+
+        assert.equal( fake.mailer.calls.length, 1 )
+    })
+})
+
 describe( 'sendEmailSafely (services/notifications.js)', () => {
 
     /* Devuelve true si el correo sale y false si falla; con un texto como contexto, lo añade al mensaje de la consola */

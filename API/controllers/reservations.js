@@ -8,7 +8,7 @@ const { BOOKING_RULES, MAX_ACTIVE_PER_CONTACT, PRIVACY_POLICY_VERSION } = requir
 const { getMadridNow, getStartOfNextDayInMadrid } = require( '../services/madrid-time' )
 const { sendEmailSafely } = require( '../services/notifications' )
 const { TOKEN_PATTERN, validateBooking, validateReservationForm, validateDaysAhead } = require( '../services/reservation-validation' )
-const { getSequence, buildReservationEmail, buildCancellationMessage } = require( '../emails/reservation-emails' )
+const { getSequence, buildReservationEmail, buildCancellationMessage, buildOwnerNoticeMessage } = require( '../emails/reservation-emails' )
 const { fail } = require( './http' )
 
 const NOT_FOUND_MESSAGE = 'No encontramos ninguna reserva con este enlace'
@@ -100,6 +100,16 @@ const sendReservationEmail = async ( reservation, buildMessage, label ) => {
     } catch ( error ) {
         console.error( `No se ha podido apuntar el fallo del correo (reserva ${ _id }):`, error.message )
     }
+}
+
+/* Avisa a la dueña por correo de lo que ha hecho el cliente ('new', 'update' o 'cancel'; en 'update', previous es la
+reserva de antes). Solo si OWNER_EMAIL está puesta: sin ella, la web funciona igual y no se avisa a nadie.
+Si el correo falla, se queda en la consola: la reserva del cliente ya está hecha y su respuesta no cambia */
+const notifyOwner = async ( reservation, kind, previous ) => {
+    if ( !process.env.OWNER_EMAIL ) return
+
+    const { _id, date, time } = reservation
+    await sendEmailSafely( () => buildOwnerNoticeMessage( reservation, kind, previous ), 'aviso a la dueña', { _id, date, time } )
 }
 
 /* Respuesta de "reserva confirmada": solo los datos básicos. No devolvemos el código secreto: solo llega por correo.
@@ -197,6 +207,7 @@ const postReservation = async ( req, res, next ) => {
 
         /* Correo de confirmación con el enlace a "Mi reserva" */
         await sendReservationEmail( reservation, () => buildReservationEmail( reservation ), 'confirmación' )
+        await notifyOwner( reservation, 'new' )
 
         respondCreated( res, reservation )
     } catch ( error ) {
@@ -277,6 +288,7 @@ const cancelReservation = async ( req, res, next ) => {
 
         /* Si el correo falla, la reserva ya está cancelada y se mantiene */
         await sendReservationEmail( cancelled, () => buildCancellationMessage( cancelled ), 'cancelación' )
+        await notifyOwner( cancelled, 'cancel' )
 
         res.status( 200 ).json({
             message: 'Reserva cancelada',
@@ -389,6 +401,7 @@ const updateReservation = async ( req, res, next ) => {
         /* Correo de "Reserva modificada" con el evento de calendario actualizado (mismo UID, sequence mayor).
         Si el correo falla, el cambio ya está guardado y se mantiene */
         await sendReservationEmail( updated, () => buildReservationEmail( updated, { isUpdate: true, sequence: getSequence( updated ) } ), 'reserva modificada' )
+        await notifyOwner( updated, 'update', reservation )
 
         res.status( 200 ).json({
             message: 'Reserva modificada',
