@@ -1,0 +1,73 @@
+
+/* INSIGNIA DE RESTAURANT GURU */
+
+/* Los colores de la insignia original: el rojo de Restaurant Guru sobre blanco. No son los de la web
+   a propósito: la insignia tiene que reconocerse como la suya */
+.AwardBadge{
+    --award-red: #b71c1c;
+    --award-paper: #fff;
+    --award-ink: #000;
+
+    width: 9.375rem;
+    height: 9.375rem;
+    padding: .3rem 0 .6rem;
+    border: 4px solid var(--award-red);
+    border-radius: 50%;
+    outline: 4px solid rgb(255 255 255 / .9);
+
+    background-color: var(--award-paper);
+
+    display: flex;
+    flex-flow: column nowrap;
+    justify-content: center;
+    align-items: center;
+
+    font-family: 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
+    font-size: .8125rem;
+    line-height: 1.1;
+    color: var(--award-ink);
+    text-align: center;
+
+    overflow: hidden;
+    transition: transform .2s;
+}
+
+/* Al pasar el ratón crece un poco, para que se note que se puede pulsar */
+.AwardBadge:hover{
+    transform: scale(1.04);
+}
+
+/* Contorno mostaza visible al llegar con el teclado, como el resto de enlaces del pie */
+.AwardBadge:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* La estrella a su tamaño fijo: el reset pone las imágenes a todo el ancho */
+.AwardBadge-star{
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+/* "RECOMENDADO" en una franja roja de lado a lado */
+.AwardBadge-title{
+    width: 100%;
+    min-height: 2rem;
+    margin: .15rem 0 .25rem;
+    padding: .35rem .1rem;
+
+    background-color: var(--award-red);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: .875rem;
+    color: var(--award-paper);
+    text-transform: uppercase;
+}
+
+/* El nombre del mesón, más estrecho para que no toque el borde del círculo */
+.AwardBadge-name{
+    max-width: 65%;
+}

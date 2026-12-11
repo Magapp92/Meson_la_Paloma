@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Icon } from '@components/icon/icon.jsx'
 import { MapEmbed } from '@components/map-embed/map-embed.jsx'
+import { AwardBadge } from '@components/award-badge/award-badge.jsx'
 import { CONTACT, SOCIAL_LINKS, DAY_NAMES, OPENING_HOURS } from '@const/business.js'
 import { ROUTES } from '@const/routes.js'
 import './footer.css'
@@ -109,6 +110,8 @@ export const Footer = () => {
                         )}
                     </dl>
                 </div>
+                {/* La insignia de Restaurant Guru, a la derecha del horario; en el móvil baja debajo */}
+                <AwardBadge />
             </div>
             {/* El mapa, debajo de las columnas y a todo el ancho del contenido */}
             <div className="Container Footer-map">
