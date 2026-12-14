@@ -14,7 +14,7 @@ const { fail } = require( './http' )
 const NOT_FOUND_MESSAGE = 'No encontramos ninguna reserva con este enlace'
 const NOT_FREE_MESSAGE = 'Esa hora ya no está libre. Elige otra, por favor'
 const TOO_LATE_TO_CHANGE_MESSAGE = `Faltan menos de ${ BOOKING_RULES.minNoticeMinutes / 60 } horas para tu reserva: para cambiarla, llámanos`
-const TOO_MANY_ACTIVE_MESSAGE = `Ya tienes ${ MAX_ACTIVE_PER_CONTACT } reservas activas. Para hacer otra, llámanos`
+const TOO_MANY_ACTIVE_MESSAGE = `Ya tienes ${ MAX_ACTIVE_PER_CONTACT === 1 ? 'una reserva activa' : `${ MAX_ACTIVE_PER_CONTACT } reservas activas` }. Para hacer otra, llámanos`
 const PRIVACY_REQUIRED_MESSAGE = 'Para reservar tienes que aceptar la política de privacidad'
 
 /* Ventana para tratar una reserva igual como repetida (doble clic o reintento del navegador): 10 minutos */

@@ -288,16 +288,27 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.equal( fake.mailer.calls.length, 1 )
     })
 
-    /* Pasados los 10 minutos, o si la anterior está cancelada, sí se crea una nueva */
-    test( 'una reserva igual de hace más de 10 minutos o cancelada no cuenta como repetida', async () => {
+    /* Pasados 10 minutos ya no es un reintento: la reserva igual cuenta como la reserva activa del cliente (solo puede tener una) */
+    test( 'una reserva igual de hace más de 10 minutos no se devuelve como repetida: cuenta como su reserva activa', async () => {
         const previous = { date: '2026-12-01', time: '21:00', partySize: 4, name: 'Lucía Pérez', phone: '600123456', email: 'lucia@ejemplo.es' }
         fake.insertReservation({ ...previous, table: 1, token: TOKEN_B, createdAt: new Date( Date.now() - 11 * 60 * 1000 ) })
+
+        const { res } = await fake.callHandler( postReservation, { body: validBody() } )
+
+        assert.equal( res.statusCode, 409 )
+        assert.equal( res.body.message, 'Ya tienes una reserva activa. Para hacer otra, llámanos' )
+        assert.equal( fake.store.reservations.length, 1 )
+        assert.equal( fake.mailer.calls.length, 0 )
+    })
+
+    test( 'una reserva igual cancelada no cuenta como repetida: crea otra', async () => {
+        const previous = { date: '2026-12-01', time: '21:00', partySize: 4, name: 'Lucía Pérez', phone: '600123456', email: 'lucia@ejemplo.es' }
         fake.insertReservation({ ...previous, table: 2, token: TOKEN_MISSING, status: 'cancelled' })
 
         const { res } = await fake.callHandler( postReservation, { body: validBody() } )
 
         assert.equal( res.statusCode, 201 )
-        assert.equal( fake.store.reservations.length, 3 )
+        assert.equal( fake.store.reservations.length, 2 )
         assert.equal( fake.mailer.calls.length, 1 )
     })
 
@@ -423,7 +434,7 @@ describe( 'POST /api/reservations (postReservation)', () => {
 
     describe( 'tope de reservas activas por contacto', () => {
 
-        const TOO_MANY = 'Ya tienes 2 reservas activas. Para hacer otra, llámanos'
+        const TOO_MANY = 'Ya tienes una reserva activa. Para hacer otra, llámanos'
 
         /* Una reserva confirmada y futura del mismo contacto, en otra mesa y otro día para que no ocupe la hora pedida */
         const previous = ( overrides = {} ) => fake.insertReservation({
@@ -432,31 +443,21 @@ describe( 'POST /api/reservations (postReservation)', () => {
             ...overrides
         })
 
-        test( 'con 1 reserva activa todavía puede hacer otra', async () => {
-            previous()
-            const { res } = await fake.callHandler( postReservation, { body: validBody() } )
-
-            assert.equal( res.statusCode, 201 )
-            assert.equal( fake.store.reservations.length, 2 )
-        })
-
-        test( 'la tercera con el mismo correo responde 409', async () => {
+        test( 'con 1 reserva activa, la segunda con el mismo correo responde 409', async () => {
             previous({ phone: '611111111' })
-            previous({ phone: '622222222', date: '2026-12-03' })
             const { res } = await fake.callHandler( postReservation, { body: validBody({ email: ' LUCIA@ejemplo.es' }) } )
 
             assert.equal( res.statusCode, 409 )
             assert.deepEqual( res.body, { message: TOO_MANY, data: null } )
-            assert.equal( fake.store.reservations.length, 2 )
+            assert.equal( fake.store.reservations.length, 1 )
             assert.equal( fake.mailer.calls.length, 0 )
         })
 
         /* El mismo teléfono escrito de otra forma (espacios, guiones, +34) cuenta como el mismo */
-        test( 'la tercera con el mismo teléfono escrito distinto responde 409', async () => {
+        test( 'la segunda con el mismo teléfono escrito distinto responde 409', async () => {
             for ( const phone of [ '600 000 000', '+34600000000', '600-000-000' ] ) {
                 fake.resetDb()
-                previous({ email: 'una@ejemplo.es', phone: '600000000' })
-                previous({ email: 'otra@ejemplo.es', phone: '+34 600 00 00 00', date: '2026-12-03' })
+                previous({ email: 'otra@ejemplo.es', phone: '+34 600 00 00 00' })
 
                 const { res } = await fake.callHandler( postReservation, { body: validBody({ phone }) } )
 
@@ -473,21 +474,19 @@ describe( 'POST /api/reservations (postReservation)', () => {
             previous({ status: 'cancelled', date: '2026-12-03' })
             previous({ date: '2026-11-20' })
             previous({ date: '2026-11-25', time: '09:00' })
-            previous()
 
             const { res } = await fake.callHandler( postReservation, { body: validBody() } )
 
             assert.equal( res.statusCode, 201 )
         })
 
-        /* Un reintento de la segunda (en menos de 10 minutos) no cuenta como tercera: responde con la que hay */
-        test( 'un reintento de la segunda no cuenta como tercera', async () => {
-            previous()
+        /* Un reintento (en menos de 10 minutos) no cuenta como una segunda reserva: responde con la que hay */
+        test( 'un reintento no cuenta como segunda reserva', async () => {
             await fake.callHandler( postReservation, { body: validBody() } )
             const { res } = await fake.callHandler( postReservation, { body: validBody() } )
 
             assert.equal( res.statusCode, 201 )
-            assert.equal( fake.store.reservations.length, 2 )
+            assert.equal( fake.store.reservations.length, 1 )
             assert.equal( fake.mailer.calls.length, 1 )
         })
     })

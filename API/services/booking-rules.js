@@ -39,8 +39,9 @@ const FIELD_LIMITS = Object.freeze({
 })
 
 /* Cuántas reservas futuras puede tener a la vez un mismo contacto (mismo correo o mismo teléfono).
-Para hacer más, tiene que llamar: así nadie llena el comedor con reservas falsas desde la web */
-const MAX_ACTIVE_PER_CONTACT = 2
+Para hacer más, tiene que llamar: así nadie llena el comedor con reservas falsas desde la web.
+Una sola: lo decidió la dueña */
+const MAX_ACTIVE_PER_CONTACT = 1
 
 /* Versión de la política de privacidad que acepta el cliente al reservar: la fecha de su última actualización.
 Se guarda en cada reserva para saber qué texto aceptó. Tiene que coincidir con LEGAL_UPDATED de la web
