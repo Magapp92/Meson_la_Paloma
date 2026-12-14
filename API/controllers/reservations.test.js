@@ -78,9 +78,9 @@ beforeEach( () => {
 
 describe( 'POST /api/reservations (postReservation)', () => {
 
-    /* El caso bueno: responde 201 con los datos básicos (sin el código secreto, que solo va por correo), guarda la reserva en la mesa más pequeña
-    que vale (para 4 personas, la 1) y manda un correo de confirmación con la invitación de calendario */
-    test( 'con datos correctos crea la reserva, elige mesa y manda el correo', async () => {
+    /* El caso bueno: responde 201 con los datos básicos (sin el código secreto, que solo va por correo), guarda la reserva
+    sin mesa concreta (cuenta en el aforo) y manda un correo de confirmación con la invitación de calendario */
+    test( 'con datos correctos crea la reserva sin mesa y manda el correo', async () => {
         const { res, error } = await fake.callHandler( postReservation, { body: validBody() } )
 
         assert.equal( error, null )
@@ -96,7 +96,7 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.equal( fake.store.reservations.length, 1 )
         const saved = createdReservation()
         assert.match( saved.token, TOKEN_PATTERN )
-        assert.equal( saved.table, 1 )
+        assert.equal( saved.table, undefined )
         assert.equal( saved.status, 'confirmed' )
         assert.equal( saved.phone, '600 123 456' )
         assert.equal( saved.email, 'lucia@ejemplo.es' )
@@ -148,15 +148,7 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.ok( !ics.includes( saved.token ) )
     })
 
-    /* Para 2 personas la mesa más pequeña que vale es una de 2 (la 10) */
-    test( 'para 2 personas elige la mesa de 2', async () => {
-        const { res } = await fake.callHandler( postReservation, { body: validBody({ partySize: 2 }) } )
-
-        assert.equal( res.statusCode, 201 )
-        assert.equal( createdReservation().table, 10 )
-    })
-
-    /* status, table y token los pone la API: si llegan en el cuerpo se ignoran */
+    /* status y token los pone la API, y la mesa no se guarda: si llegan en el cuerpo se ignoran */
     test( 'ignora status, table y token si llegan en el cuerpo', async () => {
         const body = validBody({ status: 'cancelled', table: 99, token: TOKEN_B })
         const { res } = await fake.callHandler( postReservation, { body } )
@@ -165,7 +157,7 @@ describe( 'POST /api/reservations (postReservation)', () => {
         const saved = createdReservation()
         assert.notEqual( saved.token, TOKEN_B )
         assert.equal( saved.status, 'confirmed' )
-        assert.equal( saved.table, 1 )
+        assert.equal( saved.table, undefined )
         assert.equal( fake.getReservationByToken( TOKEN_B ), null )
     })
 
@@ -312,14 +304,14 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.equal( fake.mailer.calls.length, 1 )
     })
 
-    /* Dos reservas a la vez en la misma mesa: justo después de guardar la nueva, otra petición guarda una
-    reserva anterior (createdAt menor) en la mesa 1 a la misma hora. La comprobación posterior la detecta:
-    la nueva se borra y responde 409. La que llegó antes se queda */
-    test( 'si otra reserva anterior choca en la misma mesa, borra la nueva y responde 409', async () => {
+    /* Dos reservas a la vez por los últimos sitios: justo después de guardar la nueva (4 personas), otra petición guarda
+    una reserva anterior (createdAt menor) de 44 personas a la misma hora: 48 de 46 sitios. La comprobación posterior
+    la detecta: la nueva se borra y responde 409. La que llegó antes se queda */
+    test( 'si otra reserva anterior hace pasarse del aforo, borra la nueva y responde 409', async () => {
         fake.hooks.afterCreate = created => {
             fake.insertReservation({
-                date: created.date, time: created.time, partySize: 4, name: 'Otra', phone: '600000000',
-                email: 'otra@ejemplo.es', table: created.table, token: TOKEN_B,
+                date: created.date, time: created.time, partySize: 44, name: 'Otra', phone: '600000000',
+                email: 'otra@ejemplo.es', token: TOKEN_B,
                 createdAt: new Date( created.createdAt.getTime() - 1 )
             })
         }
@@ -336,11 +328,11 @@ describe( 'POST /api/reservations (postReservation)', () => {
     /* El hueco de mirar solo las "anteriores": la otra reserva llega a la base a la vez, pero con createdAt
     POSTERIOR y _id mayor que la nueva (Mongoose los pone antes de insertar y no siguen el orden real).
     Con la comprobación simétrica también se detecta: la nueva se borra y responde 409. La otra se queda */
-    test( 'si otra reserva posterior choca en la misma mesa, borra la nueva y responde 409', async () => {
+    test( 'si otra reserva posterior hace pasarse del aforo, borra la nueva y responde 409', async () => {
         fake.hooks.afterCreate = created => {
             const other = fake.insertReservation({
-                date: created.date, time: created.time, partySize: 4, name: 'Otra', phone: '600000000',
-                email: 'otra@ejemplo.es', table: created.table, token: TOKEN_B,
+                date: created.date, time: created.time, partySize: 44, name: 'Otra', phone: '600000000',
+                email: 'otra@ejemplo.es', token: TOKEN_B,
                 createdAt: new Date( created.createdAt.getTime() + 1 )
             })
             assert.ok( other._id > created._id )
@@ -355,20 +347,19 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.equal( fake.mailer.calls.length, 0 )
     })
 
-    /* Lo que no es choque no afecta: a la vez se guardan otra reserva a la misma hora en OTRA mesa
-    y otra en la MISMA mesa justo 90 minutos después (21:00 → 22:30, ya no se pisan). La nueva se queda: 201 */
-    test( 'una reserva en otra mesa o a 90 minutos o más no cuenta como choque', async () => {
+    /* Lo que cabe no afecta: a la vez se guardan otra reserva de 4 a la misma hora (8 de 46 sitios)
+    y otra de 44 justo 90 minutos después (21:00 → 22:30, ya no coinciden). La nueva se queda: 201 */
+    test( 'otra reserva que cabe en el aforo o a 90 minutos o más no la anula', async () => {
         fake.hooks.afterCreate = created => {
-            const other = { partySize: 4, name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es', date: created.date }
-            fake.insertReservation({ ...other, time: created.time, table: 2, token: TOKEN_B })
-            fake.insertReservation({ ...other, time: '22:30', table: created.table, token: TOKEN_MISSING })
+            const other = { name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es', date: created.date }
+            fake.insertReservation({ ...other, partySize: 4, time: created.time, token: TOKEN_B })
+            fake.insertReservation({ ...other, partySize: 44, time: '22:30', token: TOKEN_MISSING })
         }
 
         const { res } = await fake.callHandler( postReservation, { body: validBody() } )
 
         assert.equal( res.statusCode, 201 )
         assert.equal( fake.store.reservations.length, 3 )
-        assert.equal( createdReservation().table, 1 )
         assert.equal( fake.mailer.calls.length, 1 )
     })
 
@@ -662,7 +653,7 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( fake.mailer.calls.length, 0 )
     })
 
-    /* El cambio bueno: guarda día, hora, personas y la mesa nueva (para 2, la 10), pone reminderSent a false
+    /* El cambio bueno: guarda día, hora y personas (sin tocar la mesa: la que traiga es de antes y ya no se usa), pone reminderSent a false
     y manda el correo de "Reserva modificada" con la invitación con SEQUENCE mayor que 0 */
     test( 'con un cambio válido guarda la reserva y manda el correo de modificada', async () => {
         storedReservation({ reminderSent: true })
@@ -687,7 +678,7 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( saved.date, '2026-12-02' )
         assert.equal( saved.time, '20:00' )
         assert.equal( saved.partySize, 2 )
-        assert.equal( saved.table, 10 )
+        assert.equal( saved.table, 1 )
         assert.equal( saved.reminderSent, false )
         assert.equal( saved.status, 'confirmed' )
         assert.equal( saved.name, 'Lucía Pérez' )
@@ -722,15 +713,15 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( fake.mailer.calls.length, 1 )
     })
 
-    /* Choque posterior: justo después de guardar el cambio (a las 21:00 en la mesa 10), otra petición guarda
-    una reserva en la mesa 10 a las 21:00. La comprobación posterior lo detecta: responde 409 y la reserva
-    vuelve a sus valores de antes (día, hora, personas, mesa y reminderSent) */
-    test( 'si otra reserva choca después de guardar, deshace el cambio y responde 409', async () => {
+    /* Aforo superado después de guardar: justo después de guardar el cambio (2 personas a las 21:00), otra petición
+    guarda una reserva de 45 a las 21:00: 47 de 46 sitios. La comprobación posterior lo detecta: responde 409 y la reserva
+    vuelve a sus valores de antes (día, hora, personas y reminderSent) */
+    test( 'si otra reserva hace pasarse del aforo después de guardar, deshace el cambio y responde 409', async () => {
         storedReservation({ reminderSent: true })
         fake.hooks.afterUpdate = updated => {
             fake.insertReservation({
-                date: updated.date, time: updated.time, partySize: 2, name: 'Otra', phone: '600000000',
-                email: 'otra@ejemplo.es', table: updated.table, token: TOKEN_B
+                date: updated.date, time: updated.time, partySize: 45, name: 'Otra', phone: '600000000',
+                email: 'otra@ejemplo.es', token: TOKEN_B
             })
         }
 
@@ -745,21 +736,20 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( saved.date, '2026-12-01' )
         assert.equal( saved.time, '13:00' )
         assert.equal( saved.partySize, 4 )
-        assert.equal( saved.table, 1 )
         assert.equal( saved.reminderSent, true )
         assert.equal( saved.status, 'confirmed' )
         assert.equal( fake.mailer.calls.length, 0 )
     })
 
-    /* Al deshacer, el hueco antiguo (13:00 en la mesa 1) también lo ha ocupado otra reserva entretanto:
-    no hay sitio seguro. Se apunta en la consola (_id, día y hora, sin datos personales) y responde 409 */
-    test( 'si al deshacer el hueco antiguo también está ocupado, lo apunta en la consola y responde 409', async t => {
+    /* Al deshacer, en el hueco antiguo (13:00, 4 personas) también ha entrado otra reserva de 43 entretanto: 47 de 46.
+    No hay sitio seguro. Se apunta en la consola (_id, día y hora, sin datos personales) y responde 409 */
+    test( 'si al deshacer el hueco antiguo también se pasa del aforo, lo apunta en la consola y responde 409', async t => {
         const consoleError = t.mock.method( console, 'error', () => {} )
         const stored = storedReservation()
-        const other = { partySize: 2, name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es' }
+        const other = { name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es' }
         fake.hooks.afterUpdate = updated => {
-            fake.insertReservation({ ...other, date: updated.date, time: updated.time, table: updated.table, token: TOKEN_B })
-            fake.insertReservation({ ...other, date: '2026-12-01', time: '13:00', table: 1, token: TOKEN_MISSING })
+            fake.insertReservation({ ...other, partySize: 45, date: updated.date, time: updated.time, token: TOKEN_B })
+            fake.insertReservation({ ...other, partySize: 43, date: '2026-12-01', time: '13:00', token: TOKEN_MISSING })
         }
 
         const { res } = await fake.callHandler( updateReservation, {
@@ -785,8 +775,8 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         storedReservation()
         fake.hooks.afterUpdate = updated => {
             fake.insertReservation({
-                date: updated.date, time: updated.time, partySize: 2, name: 'Otra', phone: '600000000',
-                email: 'otra@ejemplo.es', table: updated.table, token: TOKEN_B
+                date: updated.date, time: updated.time, partySize: 45, name: 'Otra', phone: '600000000',
+                email: 'otra@ejemplo.es', token: TOKEN_B
             })
             fake.store.reservations.find( item => item.token === TOKEN_A ).status = 'cancelled'
         }
@@ -801,7 +791,6 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( saved.status, 'cancelled' )
         assert.equal( saved.time, '21:00' )
         assert.equal( saved.partySize, 2 )
-        assert.equal( saved.table, 10 )
         assert.equal( consoleError.mock.callCount(), 0 )
         assert.equal( fake.mailer.calls.length, 0 )
     })
@@ -895,13 +884,13 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( fake.getReservationByToken( TOKEN_A ).expiresAt.toISOString(), '2026-12-02T23:00:00.000Z' )
     })
 
-    /* Si el cambio choca y se deshace, expiresAt vuelve a ser el del día de antes */
+    /* Si el cambio se pasa del aforo y se deshace, expiresAt vuelve a ser el del día de antes */
     test( 'al deshacer un cambio expiresAt vuelve al del día de antes', async () => {
         storedReservation({ expiresAt: new Date( '2026-12-01T23:00:00.000Z' ) })
         fake.hooks.afterUpdate = updated => {
             fake.insertReservation({
-                date: updated.date, time: updated.time, partySize: 2, name: 'Otra', phone: '600000000',
-                email: 'otra@ejemplo.es', table: updated.table, token: TOKEN_B
+                date: updated.date, time: updated.time, partySize: 45, name: 'Otra', phone: '600000000',
+                email: 'otra@ejemplo.es', token: TOKEN_B
             })
         }
 

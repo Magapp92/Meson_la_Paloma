@@ -57,7 +57,9 @@ const tableSchema = new mongoose.Schema(
 /* Schema de cada reserva.
 date va como texto AAAA-MM-DD y time como HH:MM, en hora de Madrid: así una reserva del día 5
 es siempre del día 5, esté donde esté el servidor.
-table es el número de la mesa asignada. token es el código secreto del enlace para modificar o cancelar.
+table (opcional) es el número de una mesa: solo lo tienen reservas antiguas. Las reservas ya no ocupan una mesa concreta
+sino personas del aforo, porque la dueña coloca y junta las mesas en el momento.
+token es el código secreto del enlace para modificar o cancelar.
 Los maxlength repiten los máximos de la validación (FIELD_LIMITS): por si algún día se guarda una reserva sin pasar por ella.
 emailFailedAt (opcional) es cuándo falló el último correo de la reserva: así el mesón puede ver a quién no le ha llegado y avisarle.
 expiresAt es cuándo se borra la reserva: al empezar en Madrid el día siguiente a date (services/madrid-time.js).
@@ -66,9 +68,9 @@ privacyAcceptedAt y privacyPolicyVersion son cuándo aceptó el cliente la polí
 la ley pide poder demostrarlo. Los pone la API al crear la reserva y no cambian al modificarla.
 source dice de dónde viene la reserva:
 - 'web': la hace el cliente en la web (el valor por defecto, así las reservas de antes cuentan como web).
-- 'owner': la apunta la dueña en el panel (en persona o por teléfono). No ocupa una mesa concreta sino personas del aforo,
-  puede ser de cualquier tamaño y no recibe correos: el correo es opcional, y la mesa y la aceptación de la privacidad
-  (que se gestiona en persona) no se piden. Por eso esos campos son obligatorios solo en las de la web.
+- 'owner': la apunta la dueña en el panel (en persona o por teléfono). Puede ser de cualquier tamaño y no recibe correos:
+  el correo es opcional, y la aceptación de la privacidad (que se gestiona en persona) no se pide.
+  Por eso esos campos son obligatorios solo en las de la web.
 durationMinutes es cuánto tiempo ocupa la reserva: 90 minutos por defecto, como las de la web; la dueña puede cambiarlo.
 timestamps añade createdAt y updatedAt solos */
 
@@ -102,7 +104,7 @@ const reservationSchema = new mongoose.Schema(
         phone: { type: mongoose.Schema.Types.String, required: true, trim: true, maxlength: FIELD_LIMITS.phone },
         email: { type: mongoose.Schema.Types.String, required: isWebReservation, trim: true, lowercase: true, maxlength: FIELD_LIMITS.email, match: /^\S+@\S+\.\S+$/ },
         notes: { type: mongoose.Schema.Types.String, trim: true, maxlength: FIELD_LIMITS.notes, default: '' },
-        table: { type: mongoose.Schema.Types.Number, required: isWebReservation },
+        table: { type: mongoose.Schema.Types.Number },
         status: { type: mongoose.Schema.Types.String, enum: [ 'confirmed', 'cancelled' ], default: 'confirmed' },
         token: { type: mongoose.Schema.Types.String, required: true, unique: true },
         reminderSent: { type: mongoose.Schema.Types.Boolean, default: false },

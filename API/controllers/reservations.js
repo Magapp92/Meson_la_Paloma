@@ -2,7 +2,7 @@
 /* Controlador de las reservas */
 const crypto = require( 'node:crypto' )
 const { Table, Reservation, Block } = require( '../models' )
-const { getAvailableTimes, pickTable, overlaps, toMinutes } = require( '../services/availability' )
+const { getAvailableTimes, fitsCapacity, toMinutes } = require( '../services/availability' )
 const { toMoment, isTimeBlocked } = require( '../services/blocks' )
 const { BOOKING_RULES, MAX_ACTIVE_PER_CONTACT, PRIVACY_POLICY_VERSION } = require( '../services/booking-rules' )
 const { getMadridNow, getStartOfNextDayInMadrid } = require( '../services/madrid-time' )
@@ -65,25 +65,34 @@ const getDayBookings = ( date, excludeId ) => Promise.all([
     Block.find({ start: { $lt: toMoment( date, 24 * 60 ) }, end: { $gt: toMoment( date, 0 ) } }, { start: 1, end: 1 }).lean()
 ])
 
-/* ¿Hay CUALQUIER otra reserva confirmada en la misma mesa, el mismo día y a menos de 90 minutos?
+/* ¿Se pasa del aforo con esta reserva? Cuenta CUALQUIER otra reserva confirmada del mismo día y mira si, sumando
+las personas de esta, hay en algún momento más gente que sitios (fitsCapacity). Las reservas de la web no tienen mesa
+concreta: la dueña coloca y junta las mesas en el momento, así que solo cuenta el aforo (lo decidió la usuaria).
 La usan crear y modificar, siempre DESPUÉS de guardar, para cubrir dos peticiones que llegan a la vez
 y pasan las dos la comprobación de horas libres.
 No miramos quién llegó antes: createdAt y _id los pone Mongoose en nuestro proceso antes de insertar,
 y no tienen por qué seguir el orden en que las reservas llegan de verdad a la base de datos.
 Si solo contáramos las "anteriores" podría pasar esto: B guarda y comprueba (A aún no está, B pasa);
-luego A guarda y comprueba, pero B tiene createdAt posterior y no cuenta (A también pasa): dos en la misma mesa.
+luego A guarda y comprueba, pero B tiene createdAt posterior y no cuenta (A también pasa): más gente que sitios.
 Mirando a todas, como cada petición escribe antes de leer, la que comprueba la última siempre ve a la otra:
-nunca se quedan dos reservas en conflicto. El precio: si comprueban las dos a la vez, pueden anularse las dos
+nunca se quedan dos reservas pasándose del aforo. El precio: si comprueban las dos a la vez, pueden anularse las dos
 y las dos reciben 409. Es rarísimo, y el cliente solo tiene que elegir otra hora */
-const hasClash = async reservation => {
-    const others = await Reservation.find({
-        _id: { $ne: reservation._id },
-        date: reservation.date,
-        table: reservation.table,
-        status: 'confirmed'
-    }).lean()
+const isOverCapacity = async reservation => {
+    const [ tables, others ] = await Promise.all([
+        Table.find({ active: true }, { seats: 1, active: 1 }).lean(),
+        Reservation.find(
+            { _id: { $ne: reservation._id }, date: reservation.date, status: 'confirmed' },
+            { time: 1, status: 1, partySize: 1, durationMinutes: 1 }
+        ).lean()
+    ])
 
-    return others.some( other => overlaps( other.time, reservation.time ) )
+    return !fitsCapacity({
+        tables,
+        reservations: others,
+        time: reservation.time,
+        partySize: reservation.partySize,
+        durationMinutes: reservation.durationMinutes ?? BOOKING_RULES.durationMinutes
+    })
 }
 
 /* Envía un correo de la reserva y, si falla, apunta la fecha del fallo en emailFailedAt:
@@ -181,14 +190,11 @@ const postReservation = async ( req, res, next ) => {
         const times = getAvailableTimes({ date, partySize, tables, reservations, now })
         if ( !times.includes( time ) || isTimeBlocked({ date, time, blocks }) ) return fail( res, 409, NOT_FREE_MESSAGE )
 
-        const table = pickTable({ tables, reservations, time, partySize })
-
         /* Código secreto para el enlace de modificar o cancelar: 24 bytes al azar, en texto apto para una URL */
         const token = crypto.randomBytes( 24 ).toString( 'base64url' )
 
         const reservation = await Reservation.create({
             date, time, partySize, name, phone, email, notes,
-            table: table.number,
             token,
             /* Se borra sola al empezar el día siguiente (índice TTL de models/schemas.js) */
             expiresAt: getStartOfNextDayInMadrid( date ),
@@ -197,10 +203,10 @@ const postReservation = async ( req, res, next ) => {
             privacyPolicyVersion: PRIVACY_POLICY_VERSION
         })
 
-        /* Si dos personas reservan la misma mesa a la vez, las dos pueden pasar la comprobación de arriba.
-        Después de guardar volvemos a mirar: si choca con cualquier otra (llegara antes o después), anulamos esta y avisamos.
-        No basta con mirar las que llegaron antes: la explicación está encima de hasClash */
-        if ( await hasClash( reservation ) ) {
+        /* Si dos personas reservan a la vez los últimos sitios, las dos pueden pasar la comprobación de arriba.
+        Después de guardar volvemos a mirar: si con todas las demás (llegaran antes o después) se pasa del aforo,
+        anulamos esta y avisamos. No basta con mirar las que llegaron antes: la explicación está encima de isOverCapacity */
+        if ( await isOverCapacity( reservation ) ) {
             await Reservation.deleteOne({ _id: reservation._id })
             return fail( res, 409, NOT_FREE_MESSAGE )
         }
@@ -349,15 +355,13 @@ const updateReservation = async ( req, res, next ) => {
             return fail( res, 409, TOO_LATE_TO_CHANGE_MESSAGE )
         }
 
-        /* Las mesas y las reservas del NUEVO día sin contar esta: su mesa actual tiene que poder volver a elegirse
+        /* Las mesas y las reservas del NUEVO día sin contar esta: sus propias personas no le quitan sitio
         (por ejemplo, al pasar de 4 a 5 personas a la misma hora) */
         const [ tables, reservations, blocks ] = await getDayBookings( date, reservation._id )
 
-        /* La nueva hora tiene que tener mesa libre y no caer en un bloqueo */
+        /* La nueva hora tiene que estar libre y no caer en un bloqueo */
         const times = getAvailableTimes({ date, partySize, tables, reservations, now })
         if ( !times.includes( time ) || isTimeBlocked({ date, time, blocks }) ) return fail( res, 409, NOT_FREE_MESSAGE )
-
-        const table = pickTable({ tables, reservations, time, partySize })
 
         /* Guardamos el cambio. Filtramos también por status: 'confirmed' para no pisar una cancelación
         que haya llegado entre la lectura y esta escritura.
@@ -365,15 +369,15 @@ const updateReservation = async ( req, res, next ) => {
         expiresAt se recalcula con el nuevo día: la reserva se borra al empezar el día siguiente */
         const updated = await Reservation.findOneAndUpdate(
             { _id: reservation._id, status: 'confirmed' },
-            { date, time, partySize, table: table.number, reminderSent: false, expiresAt: getStartOfNextDayInMadrid( date ) },
+            { date, time, partySize, reminderSent: false, expiresAt: getStartOfNextDayInMadrid( date ) },
             { returnDocument: 'after' }
         ).lean()
 
         if ( !updated ) return fail( res, 409, 'Esta reserva está cancelada' )
 
-        /* Si a la vez otra persona reserva o modifica hacia la misma mesa, las dos pueden pasar la comprobación de arriba.
-        Después de guardar volvemos a mirar: si choca con otra, devolvemos la reserva a como estaba y avisamos */
-        if ( await hasClash( updated ) ) {
+        /* Si a la vez otra persona reserva o modifica hacia los últimos sitios, las dos pueden pasar la comprobación de arriba.
+        Después de guardar volvemos a mirar: si se pasa del aforo, devolvemos la reserva a como estaba y avisamos */
+        if ( await isOverCapacity( updated ) ) {
             /* Solo deshacemos si la reserva sigue confirmada y con el día y la hora que acabamos de guardar:
             si entre medias se ha cancelado o se ha vuelto a cambiar, ese cambio es más nuevo que el nuestro y no lo pisamos */
             const undone = await Reservation.updateOne(
@@ -382,7 +386,6 @@ const updateReservation = async ( req, res, next ) => {
                     date: reservation.date,
                     time: reservation.time,
                     partySize: reservation.partySize,
-                    table: reservation.table,
                     reminderSent: reservation.reminderSent,
                     expiresAt: getStartOfNextDayInMadrid( reservation.date )
                 }
@@ -391,8 +394,8 @@ const updateReservation = async ( req, res, next ) => {
             /* Mientras tanto otra reserva ha podido ocupar el hueco antiguo: entonces la reserva no tiene un sitio
             seguro ni en la hora nueva ni en la antigua. No la movemos a ciegas: lo apuntamos en la consola
             (solo _id, día y hora, sin datos personales) para que el mesón lo revise, y el cliente recibe el mismo 409 */
-            if ( undone.matchedCount > 0 && await hasClash( reservation ) ) {
-                console.error( `Reserva ${ reservation._id } devuelta a ${ reservation.date } ${ reservation.time } con la mesa ocupada por otra: revisarla a mano` )
+            if ( undone.matchedCount > 0 && await isOverCapacity( reservation ) ) {
+                console.error( `Reserva ${ reservation._id } devuelta a ${ reservation.date } ${ reservation.time } pasándose del aforo: revisarla a mano` )
             }
 
             return fail( res, 409, NOT_FREE_MESSAGE )
