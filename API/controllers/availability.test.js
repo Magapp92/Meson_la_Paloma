@@ -63,12 +63,12 @@ describe( 'GET /api/availability (getAvailability)', () => {
         assert.equal( res.body.data.times.at( -1 ), '22:00' )
     })
 
-    /* Con las tres mesas de 6 ocupadas a las 21:00, para 6 personas faltan las horas de 19:45 a 22:00.
-    Las reservas canceladas no cuentan */
-    test( 'quita las horas sin mesa y no cuenta las canceladas', async () => {
-        reserve( 7, '21:00' )
-        reserve( 8, '21:00' )
-        reserve( 9, '21:00', { status: 'cancelled' } )
+    /* Con 46 personas a las 21:00 (el aforo lleno), para 6 personas faltan las horas de 19:45 a 22:00.
+    Las reservas canceladas no cuentan: con la de 6 cancelada son 40, y 6 más todavía caben */
+    test( 'quita las horas que no caben en el aforo y no cuenta las canceladas', async () => {
+        reserve( 7, '21:00', { partySize: 20 } )
+        reserve( 8, '21:00', { partySize: 20 } )
+        reserve( 9, '21:00', { partySize: 6, status: 'cancelled' } )
 
         const free = await askAvailability({ date: '2026-12-01', partySize: '6' })
         assert.equal( free.res.body.data.times.length, 26 )
@@ -83,11 +83,11 @@ describe( 'GET /api/availability (getAvailability)', () => {
         assert.ok( times.includes( '13:00' ) )
     })
 
-    /* exclude con el token de una reserva: esa reserva no cuenta como ocupada. La reserva está en la mesa 9
-    a las 21:00 y las otras de 6 (7 y 8) también: sin exclude, a las 21:00 no hay sitio para 5; con exclude, sí */
-    test( 'exclude con un token válido libera la mesa de esa reserva', async () => {
-        reserve( 7, '21:00' )
-        reserve( 8, '21:00' )
+    /* exclude con el token de una reserva: esa reserva no cuenta. A las 21:00 hay 40 personas más la reserva de 4
+    del token: sin exclude son 44 y no caben 5; con exclude son 40 y sí */
+    test( 'exclude con un token válido no cuenta las personas de esa reserva', async () => {
+        reserve( 7, '21:00', { partySize: 20 } )
+        reserve( 8, '21:00', { partySize: 20 } )
         reserve( 9, '21:00', { token: TOKEN_A } )
 
         const without = await askAvailability({ date: '2026-12-01', partySize: '5' })
@@ -100,8 +100,8 @@ describe( 'GET /api/availability (getAvailability)', () => {
 
     /* Un exclude que no tiene la forma de un token (o que llega repetido y Express lo da como lista) se ignora */
     test( 'exclude mal formado se ignora', async () => {
-        reserve( 7, '21:00' )
-        reserve( 8, '21:00' )
+        reserve( 7, '21:00', { partySize: 20 } )
+        reserve( 8, '21:00', { partySize: 20 } )
         reserve( 9, '21:00', { token: TOKEN_A } )
 
         for ( const exclude of [ 'abc', TOKEN_A.slice( 1 ), [ TOKEN_A, TOKEN_A ] ] ) {

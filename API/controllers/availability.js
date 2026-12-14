@@ -24,18 +24,18 @@ const getAvailability = async ( req, res, next ) => {
         /* Pedimos a la vez las mesas en uso, las reservas confirmadas de ese día y los bloqueos que pisan ese día
         (empiezan antes de que acabe y acaban después de que empiece).
         lean() devuelve objetos sencillos, más rápidos, porque solo los vamos a leer.
-        De cada reserva, la mesa y la hora (para las mesas libres), las personas y la duración (para el aforo)
+        De cada reserva, la hora, las personas y la duración (para el aforo)
         y el código, para poder quitar la reserva de exclude sin hacer otra consulta */
         const [ tables, dayReservations, blocks ] = await Promise.all([
             Table.find({ active: true }).lean(),
-            Reservation.find({ date, status: 'confirmed' }, { table: 1, time: 1, status: 1, token: 1, partySize: 1, durationMinutes: 1 }).lean(),
+            Reservation.find({ date, status: 'confirmed' }, { time: 1, status: 1, token: 1, partySize: 1, durationMinutes: 1 }).lean(),
             Block.find({ start: { $lt: toMoment( date, 24 * 60 ) }, end: { $gt: toMoment( date, 0 ) } }, { start: 1, end: 1 }).lean()
         ])
 
         const excludeToken = typeof exclude === 'string' && TOKEN_PATTERN.test( exclude ) ? exclude : null
         const reservations = dayReservations.filter( reservation => !excludeToken || reservation.token !== excludeToken )
 
-        /* Las horas con mesa libre, quitando las que pisarían un bloqueo (services/blocks.js) */
+        /* Las horas en las que caben en el aforo, quitando las que pisarían un bloqueo (services/blocks.js) */
         const times = getAvailableTimes({ date, partySize, tables, reservations, now: getMadridNow() })
             .filter( time => !isTimeBlocked({ date, time, blocks }) )
 

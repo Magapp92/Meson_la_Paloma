@@ -82,8 +82,8 @@ const pickTable = ({ tables, reservations, time, partySize }) => {
 const toEndMinutes = reservation => toMinutes( reservation.time ) + ( reservation.durationMinutes ?? BOOKING_RULES.durationMinutes )
 
 /* ¿Cabe una reserva nueva en el aforo del local? El aforo es la suma de los asientos de las mesas en uso.
-Las reservas que apunta la dueña no ocupan una mesa concreta, sino personas del aforo: por eso, además de que quede
-mesa libre, hay que mirar que, sumando a todas las personas que estén a la vez en el local, no se pase del aforo.
+Las reservas no ocupan una mesa concreta, sino personas del aforo: hay que mirar que, sumando a todas las personas
+que estén a la vez en el local, no se pase del aforo.
 La reserva nueva ocupa de time a time + durationMinutes (90 si no se dice). Dentro de ese tramo, el número de personas solo sube cuando
 empieza otra reserva, así que basta con mirarlo al principio del tramo y en cada momento en que empieza otra.
 - tables: las mesas. reservations: las reservas del día, con time, partySize y (si la tienen) durationMinutes.
@@ -116,7 +116,8 @@ const fitsCapacity = ({ tables, reservations, time, partySize, durationMinutes =
 - tables: las mesas.
 - reservations: las reservas de ese día.
 - now: el momento actual en Madrid, como { date: 'AAAA-MM-DD', time: 'HH:MM' }.
-Devuelve la lista de horas en las que queda alguna mesa que valga y la reserva cabe en el aforo */
+Devuelve la lista de horas en las que la reserva cabe en el aforo. No busca una mesa concreta: la dueña coloca
+y junta las mesas en el momento, así que basta con que haya sitio para esas personas (lo decidió la usuaria) */
 const getAvailableTimes = ({ date, partySize, tables, reservations, now }) => {
     /* Fuera de las reglas: ninguna hora */
     if ( partySize < BOOKING_RULES.minPartySize || partySize > BOOKING_RULES.maxPartySize ) return []
@@ -130,7 +131,6 @@ const getAvailableTimes = ({ date, partySize, tables, reservations, now }) => {
 
     return getDaySlots( date )
         .filter( time => toMinutes( time ) >= minMinutes )
-        .filter( time => pickTable({ tables, reservations, time, partySize }) )
         .filter( time => fitsCapacity({ tables, reservations, time, partySize }) )
 }
 

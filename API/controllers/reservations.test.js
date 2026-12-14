@@ -55,14 +55,11 @@ const storedReservation = ( overrides = {} ) => fake.insertReservation({
     ...overrides
 })
 
-/* Ocupa mesas a una hora del martes 1 de diciembre. Por defecto las tres de 6 (7, 8 y 9):
-así para 5 o 6 personas no queda sitio cerca de esa hora */
-const occupyTables = ( time, tables = [ 7, 8, 9 ], date = '2026-12-01' ) => {
-    tables.forEach( ( table, index ) => fake.insertReservation({
-        date, time, partySize: 6, name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es',
-        table, token: `${ index }`.repeat( 32 )
-    }))
-}
+/* Llena casi todo el aforo (46 sitios) a una hora del martes 1 de diciembre con una reserva de 41 personas:
+así quedan 5 sitios cerca de esa hora, y para 6 personas ya no hay */
+const fillCapacity = ( time, date = '2026-12-01' ) => fake.insertReservation({
+    date, time, partySize: 41, name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es', token: '0'.repeat( 32 )
+})
 
 /* La reserva que acaba de guardar postReservation. La respuesta no trae el código secreto: solo llega por correo.
 Así que la buscamos en la base falsa: es la única con el nombre del formulario (las demás se llaman 'Otra') */
@@ -204,14 +201,14 @@ describe( 'POST /api/reservations (postReservation)', () => {
         assert.deepEqual( res.body, { message: 'La fecha no es válida: tiene que ser AAAA-MM-DD', data: null } )
     })
 
-    /* Si las tres mesas de 6 están ocupadas a esa hora, para 6 personas no hay sitio: 409 */
-    test( 'responde 409 si no queda mesa a esa hora', async () => {
-        occupyTables( '21:00' )
+    /* Con 41 personas a esa hora quedan 5 sitios: para 6 personas no hay sitio, 409 */
+    test( 'responde 409 si no cabe en el aforo a esa hora', async () => {
+        fillCapacity( '21:00' )
         const { res } = await fake.callHandler( postReservation, { body: validBody({ partySize: 6 }) } )
 
         assert.equal( res.statusCode, 409 )
         assert.deepEqual( res.body, { message: NOT_FREE, data: null } )
-        assert.equal( fake.store.reservations.length, 3 )
+        assert.equal( fake.store.reservations.length, 1 )
         assert.equal( fake.mailer.calls.length, 0 )
     })
 
@@ -620,10 +617,10 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( saved.updatedAt.getTime(), stored.updatedAt.getTime() )
     })
 
-    /* Pasar a 6 personas a las 21:00 con las mesas de 6 ocupadas: 409 y la reserva sigue igual */
-    test( 'a una hora sin mesa responde 409 y no cambia nada', async () => {
+    /* Pasar a 6 personas a las 21:00 con 41 personas a esa hora (quedan 5 sitios): 409 y la reserva sigue igual */
+    test( 'a una hora que no cabe en el aforo responde 409 y no cambia nada', async () => {
         storedReservation()
-        occupyTables( '21:00' )
+        fillCapacity( '21:00' )
         const { res } = await fake.callHandler( updateReservation, {
             params: { token: TOKEN_A },
             body: { date: '2026-12-01', time: '21:00', partySize: 6 }
@@ -694,12 +691,11 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( Number( icsValue( ics, 'SEQUENCE' ) ), Math.floor( saved.updatedAt.getTime() / 1000 ) )
     })
 
-    /* La propia mesa no bloquea el cambio: la reserva está en la mesa 9 (de 6) para 4 personas a las 21:00
-    y las otras mesas de 6 (7 y 8) están ocupadas a esa hora. Pasar a 5 personas a la misma hora solo es
-    posible si no se cuenta a sí misma (exclude interno): responde 200 y se queda en la mesa 9 */
-    test( 'su propia mesa no le bloquea al pasar de 4 a 5 personas a la misma hora', async () => {
-        storedReservation({ time: '21:00', table: 9 })
-        occupyTables( '21:00', [ 7, 8 ] )
+    /* Sus propias personas no le quitan sitio: la reserva es de 4 a las 21:00 y hay otras 41 a esa hora (45 de 46).
+    Pasar a 5 personas a la misma hora solo es posible si no se cuenta a sí misma (exclude interno): 41 + 5 = 46, responde 200 */
+    test( 'sus propias personas no le bloquean al pasar de 4 a 5 a la misma hora', async () => {
+        storedReservation({ time: '21:00' })
+        fillCapacity( '21:00' )
 
         const { res } = await fake.callHandler( updateReservation, {
             params: { token: TOKEN_A },
@@ -707,9 +703,7 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         })
 
         assert.equal( res.statusCode, 200 )
-        const saved = fake.getReservationByToken( TOKEN_A )
-        assert.equal( saved.partySize, 5 )
-        assert.equal( saved.table, 9 )
+        assert.equal( fake.getReservationByToken( TOKEN_A ).partySize, 5 )
         assert.equal( fake.mailer.calls.length, 1 )
     })
 

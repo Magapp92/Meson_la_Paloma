@@ -98,15 +98,12 @@ test( 'hoy, solo las horas que quedan al menos 2 horas por delante', () => {
     assert.deepEqual( times( '20:30' ), [] )
 })
 
-test( 'si todas las mesas que valen están ocupadas, esa hora no sale', () => {
-    /* Las tres mesas de 6 reservadas a las 21:00: para 6 personas no hay sitio entre las 19:45 y las 22:00 */
-    const reservations = [ reservation( 7, '21:00' ), reservation( 8, '21:00' ), reservation( 9, '21:00' ) ]
+test( 'aunque no quede una mesa suelta de su tamaño, si cabe en el aforo esa hora sale (se juntan mesas)', () => {
+    /* Las tres mesas de 6 reservadas a las 21:00 (18 personas de 46): para 6 personas quedan sitios juntando mesas */
+    const reservations = [ 7, 8, 9 ].map( table => ({ ...reservation( table, '21:00' ), partySize: 6 }) )
     const times = getAvailableTimes({ date: '2026-12-01', partySize: 6, tables: TABLES, reservations, now: NOW })
 
-    assert.ok( times.includes( '19:30' ) )
-    assert.ok( !times.includes( '19:45' ) )
-    assert.ok( !times.includes( '22:00' ) )
-    assert.ok( times.includes( '13:00' ) )
+    assert.ok( times.includes( '21:00' ) )
 })
 
 test( 'los días que abre: de hoy a dentro de 30 días, sin los lunes', () => {
@@ -161,8 +158,8 @@ test( 'aforo: una reserva más larga ocupa más tiempo y las canceladas no cuent
     assert.equal( fitsCapacity({ tables: TABLES, reservations: [ { ...ownerReservation( '13:00', 44, 240 ), status: 'cancelled' } ], time: '16:00', partySize: 4 }), true )
 })
 
-test( 'las horas libres quitan las que no caben en el aforo aunque quede mesa', () => {
-    /* Un grupo de 44 de la dueña a las 21:00, sin mesa: las mesas siguen libres, pero no caben 4 personas más */
+test( 'las horas libres quitan las que no caben en el aforo', () => {
+    /* Un grupo de 44 a las 21:00: no caben 4 personas más entre las 19:45 y las 22:00 */
     const times = getAvailableTimes({ date: '2026-12-01', partySize: 4, tables: TABLES, reservations: [ ownerReservation( '21:00', 44 ) ], now: NOW })
 
     assert.ok( times.includes( '19:30' ) )
