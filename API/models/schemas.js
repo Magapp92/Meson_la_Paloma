@@ -57,8 +57,8 @@ const tableSchema = new mongoose.Schema(
 /* Schema de cada reserva.
 date va como texto AAAA-MM-DD y time como HH:MM, en hora de Madrid: así una reserva del día 5
 es siempre del día 5, esté donde esté el servidor.
-table (opcional) es el número de una mesa: solo lo tienen reservas antiguas. Las reservas ya no ocupan una mesa concreta
-sino personas del aforo, porque la dueña coloca y junta las mesas en el momento.
+table (opcional) es el número de una mesa. Las reservas no ocupan una mesa concreta: cuentan contra el aforo,
+porque la dueña coloca y junta las mesas en el momento.
 token es el código secreto del enlace para modificar o cancelar.
 Los maxlength repiten los máximos de la validación (FIELD_LIMITS): por si algún día se guarda una reserva sin pasar por ella.
 emailFailedAt (opcional) es cuándo falló el último correo de la reserva: así el mesón puede ver a quién no le ha llegado y avisarle.
