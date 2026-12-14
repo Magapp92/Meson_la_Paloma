@@ -66,7 +66,7 @@ export const cancelReservation = async id => {
 
 /* Cambia una reserva desde el panel (PATCH /api/admin/reservations/:id). Recibe el id y los mismos datos que al
 apuntarla. Devuelve, como al apuntar, { warnings } o { error }; aquí el error también puede ser un 409 con mensaje
-(una de la web sin mesa libre a esa hora, o una que ya está cancelada) o un 404 (ya no existe).
+(una que ya está cancelada) o un 404 (ya no existe).
 Si se guarda, lleva a la agenda del día nuevo. El id viene del navegador: encodeURIComponent impide que cambie la dirección */
 export const changeReservation = async ( id, reservation ) => {
     if ( !( await hasSession() ) ) redirect( ROUTES.PANEL_LOGIN )

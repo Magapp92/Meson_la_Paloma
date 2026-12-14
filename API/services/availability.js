@@ -58,26 +58,6 @@ const getDaySlots = date => {
     return slots
 }
 
-/* ¿Choca una hora con una reserva? Cada reserva ocupa su mesa durationMinutes (90) desde su hora.
-Dos reservas en la misma mesa chocan si empiezan a menos de 90 minutos una de otra */
-const overlaps = ( time, reservationTime ) =>
-    Math.abs( toMinutes( time ) - toMinutes( reservationTime ) ) < BOOKING_RULES.durationMinutes
-
-/* Elige la mesa para una reserva: la más pequeña que valga entre las que están libres a esa hora.
-Si hay varias del mismo tamaño, la de número más bajo. Si no hay ninguna, null */
-const pickTable = ({ tables, reservations, time, partySize }) => {
-    /* Números de las mesas ocupadas a esa hora por alguna reserva confirmada */
-    const busy = reservations
-        .filter( reservation => reservation.status !== 'cancelled' && overlaps( time, reservation.time ) )
-        .map( reservation => reservation.table )
-
-    const candidates = tables
-        .filter( table => table.active !== false && table.seats >= partySize && !busy.includes( table.number ) )
-        .sort( ( a, b ) => a.seats - b.seats || a.number - b.number )
-
-    return candidates[ 0 ] || null
-}
-
 /* Los minutos en que acaba una reserva: su hora más su duración (90 si no la tiene, como las de la web) */
 const toEndMinutes = reservation => toMinutes( reservation.time ) + ( reservation.durationMinutes ?? BOOKING_RULES.durationMinutes )
 
@@ -153,8 +133,6 @@ module.exports = {
     parseDate,
     daysBetween,
     getDaySlots,
-    overlaps,
-    pickTable,
     fitsCapacity,
     getAvailableTimes,
     getOpenDays

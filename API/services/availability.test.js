@@ -4,7 +4,7 @@ Usan las mesas reales (data/tables.js) y reservas inventadas, y fijan "ahora" pa
 miércoles 25 de noviembre de 2026 a las 10:00. El 29 es domingo, el 30 lunes y el 1 de diciembre martes */
 const { test } = require( 'node:test' )
 const assert = require( 'node:assert/strict' )
-const { toMinutes, toTime, parseDate, getDaySlots, pickTable, fitsCapacity, getAvailableTimes, getOpenDays } = require( './availability' )
+const { toMinutes, toTime, parseDate, getDaySlots, fitsCapacity, getAvailableTimes, getOpenDays } = require( './availability' )
 const { TABLES } = require( '../data/tables' )
 
 const NOW = { date: '2026-11-25', time: '10:00' }
@@ -42,37 +42,6 @@ test( 'el domingo solo hay comidas y el lunes nada', () => {
     assert.equal( sunday.length, 13 )
     assert.ok( !sunday.includes( '19:00' ) )
     assert.deepEqual( getDaySlots( '2026-11-30' ), [] )
-})
-
-test( 'elige la mesa más pequeña que valga', () => {
-    const pick = partySize => pickTable({ tables: TABLES, reservations: [], time: '21:00', partySize }).number
-
-    assert.equal( pick( 2 ), 10 )
-    assert.equal( pick( 3 ), 1 )
-    assert.equal( pick( 5 ), 7 )
-})
-
-test( 'si las mesas de su tamaño están ocupadas, da la siguiente más grande', () => {
-    const reservations = [ reservation( 10, '21:00' ), reservation( 11, '20:30' ) ]
-    const table = pickTable({ tables: TABLES, reservations, time: '21:00', partySize: 2 })
-
-    assert.equal( table.seats, 4 )
-})
-
-test( 'una mesa queda ocupada 90 minutos desde la hora de la reserva', () => {
-    const reservations = [ reservation( 10, '19:00' ), reservation( 11, '19:00' ) ]
-    const pick = time => pickTable({ tables: TABLES, reservations, time, partySize: 2 }).seats
-
-    /* A las 20:00 las dos mesas de 2 siguen ocupadas; a las 20:30 ya están libres */
-    assert.equal( pick( '20:00' ), 4 )
-    assert.equal( pick( '20:30' ), 2 )
-})
-
-test( 'no cuenta las reservas canceladas ni las mesas retiradas', () => {
-    const reservations = [ reservation( 10, '21:00', 'cancelled' ) ]
-    const tables = TABLES.map( table => table.number === 11 ? { ...table, active: false } : table )
-
-    assert.equal( pickTable({ tables, reservations, time: '21:00', partySize: 2 }).number, 10 )
 })
 
 test( 'no da horas para menos de 2 personas ni para más de 6', () => {
