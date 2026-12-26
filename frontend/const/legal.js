@@ -3,7 +3,7 @@
 Los que van entre corchetes están pendientes: hay que cambiarlos aquí por los reales antes de publicar la web */
 export const OWNER = Object.freeze({
     name: '[Titular pendiente]',
-    nif: '[NIF pendiente]',
+    nif: 'B72631278',
     email: '[Correo pendiente]'
 })
 

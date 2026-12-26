@@ -44,6 +44,8 @@ export const FoodMenu = async () => {
                     <span className="FoodMenu-titleAccent">Carta</span>
                 </h1>
                 <p className="FoodMenu-intro">Cocina americana y mediterránea, de la barra a la mesa.</p>
+                {/* El mesón no tiene la lista de alérgenos de cada plato: se pregunta en el local */}
+                <p className="FoodMenu-allergens">¿Tienes alguna alergia o intolerancia? Pregunta al personal por los alérgenos.</p>
             </section>
             { menu
                 /* El índice y las categorías van juntos en este bloque: el índice se queda pegado arriba

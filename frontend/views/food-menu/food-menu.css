@@ -33,6 +33,17 @@
     line-height: 1.5;
 }
 
+/* Aviso de los alérgenos bajo la entradilla, con una línea mostaza a la izquierda para que se vea */
+.FoodMenu-allergens{
+    max-width: 36rem;
+    margin-top: 1rem;
+    padding-left: .75rem;
+    border-left: .2rem solid var(--accent);
+
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
 
 /* ÍNDICE */
 
