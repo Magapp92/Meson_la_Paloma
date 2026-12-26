@@ -1,5 +1,5 @@
 /* Tests del controller de las reservas del panel (la agenda de un día). Se lanzan con npm test.
-Usan los dobles de test-helpers/fake-db.js: base en memoria con las mesas de data/tables.js (46 asientos).
+Usan los dobles de test-helpers/fake-db.js: base en memoria con las mesas de data/tables.js (25 asientos).
 La clave interna la comprueba el router (routes/router.js), no el controller: aquí se llama directamente al controller */
 const { test, beforeEach } = require( 'node:test' )
 const assert = require( 'node:assert/strict' )
@@ -49,7 +49,7 @@ test( 'devuelve el aforo y los cierres que pisan el día', async () => {
 
     const { res } = await askAgenda( '2026-12-01' )
 
-    assert.equal( res.body.data.capacity, 46 )
+    assert.equal( res.body.data.capacity, 25 )
     assert.deepEqual( res.body.data.blocks, [ { start: '2026-12-01 17:00', end: '2026-12-01 23:00', reason: 'Evento' } ] )
 })
 
@@ -115,11 +115,11 @@ test( 'un lunes responde 400 «Los lunes el mesón está cerrado» y no guarda, 
 })
 
 test( 'si se pasa del aforo avisa (409) y no guarda; con confirm: true la apunta', async () => {
-    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 40, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'E'.repeat( 32 ) })
+    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 14, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'E'.repeat( 32 ) })
 
     const asked = await postOwner( ownerBody() )
     assert.equal( asked.res.statusCode, 409 )
-    assert.deepEqual( asked.res.body.data.warnings, [ 'Con esta reserva habría más gente que sitios (46) en algún momento.' ] )
+    assert.deepEqual( asked.res.body.data.warnings, [ 'Con esta reserva habría más gente que sitios (25) en algún momento.' ] )
     assert.equal( fake.store.reservations.length, 1 )
 
     const confirmed = await postOwner( ownerBody({ confirm: true }) )
@@ -217,16 +217,16 @@ test( 'cambia día, hora, personas, duración y notas de una reserva de la dueñ
 })
 
 test( 'al cambiar no choca consigo misma en el aforo', async () => {
-    /* 44 personas: si se contara a sí misma, con 45 se pasaría (89 de 46) */
-    const reservation = storedOwnerReservation({ partySize: 44 })
+    /* 20 personas: si se contara a sí misma, con 21 se pasaría (41 de 25) */
+    const reservation = storedOwnerReservation({ partySize: 20 })
 
-    const { res } = await update( reservation._id, ownerBody({ partySize: 45 }) )
+    const { res } = await update( reservation._id, ownerBody({ partySize: 21 }) )
 
     assert.equal( res.statusCode, 200 )
 })
 
 test( 'avisa del aforo con las demás reservas y, confirmando, la cambia', async () => {
-    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 40, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'L'.repeat( 32 ) })
+    fake.insertReservation({ date: '2026-12-05', time: '13:00', partySize: 16, name: 'Otro grupo', phone: '611111111', source: 'owner', token: 'L'.repeat( 32 ) })
     const reservation = storedOwnerReservation({ partySize: 4 })
 
     const asked = await update( reservation._id, ownerBody({ partySize: 10 }) )
@@ -274,8 +274,8 @@ test( 'cambia una de la web a otra hora: 90 minutos, recordatorio de nuevo y el 
 test( 'si una de la web se pasa del aforo avisa (409) sin cambiar nada; confirmando, la cambia y manda el correo', async () => {
     fake.resetMailer()
     const reservation = storedWebReservation()
-    /* 40 + 6 = 46 cabe justo; con 41 + 6 se pasa */
-    fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 41, name: 'Otro grupo', phone: '622222222', source: 'owner', token: 'P'.repeat( 32 ) })
+    /* 19 + 6 = 25 cabe justo; con 20 + 6 se pasa */
+    fake.insertReservation({ date: '2026-12-05', time: '21:00', partySize: 20, name: 'Otro grupo', phone: '622222222', source: 'owner', token: 'P'.repeat( 32 ) })
 
     const asked = await update( reservation._id, webBody({ partySize: 6 }) )
     assert.equal( asked.res.statusCode, 409 )
