@@ -93,13 +93,14 @@ export const Events = () => {
                     <Button href={CONTACT.phoneHref} variant="ghost" title="Llamar al mesón">Llamar al {CONTACT.phone}</Button>
                 </div>
             </section>
-            {/* En el presupuesto agrupamos la invitación a contactar y los botones para llamar o escribir */}
+            {/* En el presupuesto agrupamos la invitación a contactar y los botones para llamar, escribir por WhatsApp o por correo */}
             <section className="Container Quote">
                 <div className="Quote-box">
                     <h2 className="Quote-title">Pide tu presupuesto</h2>
                     <p className="Quote-text">Dinos la fecha, cuántos seréis y qué te apetece, y te preparamos una propuesta. Las reservas de grupo se hacen por teléfono.</p>
                     <div className="Quote-actions">
                         <Button href={CONTACT.phoneHref} title="Llamar al mesón">Llamar al {CONTACT.phone}</Button>
+                        <Button href={CONTACT.whatsappHref} variant="ghost" target="_blank" rel="noopener noreferrer" title="Escribir al mesón por WhatsApp">WhatsApp</Button>
                         <Button href={`mailto:${ CONTACT.email }`} variant="ghost" title="Escribir un correo al mesón">Escribir un correo</Button>
                     </div>
                 </div>

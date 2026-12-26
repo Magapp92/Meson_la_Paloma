@@ -14,12 +14,6 @@ const ICONS = Object.freeze({
     facebook: (
         <path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6v4h3v7h4v-7h3l1-4h-4V7.5a1 1 0 0 1 1-1h2z" />
     ),
-    x: (
-        <>
-            <path d="M4 4l11.7 16H20L8.3 4z" />
-            <path d="M4 20l6.8-7.8M20 4l-6.8 7.8" />
-        </>
-    ),
     phone: (
         <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z" />
     ),

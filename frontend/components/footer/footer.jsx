@@ -85,7 +85,7 @@ export const Footer = () => {
                         )}
                     </ul>
                 </div>
-                {/* En el contacto agrupamos la dirección, que abre Google Maps, el teléfono y el correo */}
+                {/* En el contacto agrupamos la dirección, que abre Google Maps, el teléfono, el WhatsApp y el correo */}
                 <div className="Footer-column">
                     <h2 className="Footer-title">Contacto</h2>
                     <address className="Footer-list">
@@ -95,6 +95,7 @@ export const Footer = () => {
                             <span className="Footer-addressCity">{CONTACT.city}</span>
                         </a>
                         <a href={CONTACT.phoneHref} className="Footer-link" title="Llamar al mesón">{CONTACT.phone}</a>
+                        <a href={CONTACT.whatsappHref} className="Footer-link" target="_blank" rel="noopener noreferrer" title="Escribir al mesón por WhatsApp">WhatsApp</a>
                         <a href={`mailto:${ CONTACT.email }`} className="Footer-link" title="Escribir un correo al mesón">{CONTACT.email}</a>
                     </address>
                 </div>

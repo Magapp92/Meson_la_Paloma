@@ -26,11 +26,10 @@ export const DAILY_MENU = Object.freeze({
     ])
 })
 
-/* Redes sociales del mesón, las mismas que tenía la web antigua */
+/* Redes sociales del mesón: Instagram y Facebook, las que usa la dueña */
 export const SOCIAL_LINKS = Object.freeze([
     { name: 'Instagram', href: 'https://www.instagram.com/mesonlapaloma/' },
-    { name: 'Facebook', href: 'https://www.facebook.com/people/Mes%C3%B3n-La-Paloma/100090445720134/' },
-    { name: 'X', href: 'https://x.com/mesonlapaloma' }
+    { name: 'Facebook', href: 'https://www.facebook.com/people/Mes%C3%B3n-La-Paloma/100090445720134/' }
 ])
 
 /* Zona horaria del mesón: el horario de hoy se calcula siempre con la hora de Madrid,
