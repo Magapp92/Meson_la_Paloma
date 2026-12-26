@@ -3,8 +3,8 @@
 const BOOKING_RULES = Object.freeze({
     /* Cada cuántos minutos hay una hora para elegir (13:00, 13:15, 13:30…) */
     slotMinutes: 15,
-    /* Cuánto tiempo queda ocupada una mesa con cada reserva */
-    durationMinutes: 90,
+    /* Cuánto tiempo ocupa cada reserva su sitio: 1 hora, lo decidió la dueña */
+    durationMinutes: 60,
     /* Antelación: como mínimo 2 horas antes y como máximo 30 días vista */
     minNoticeMinutes: 120,
     maxDaysAhead: 30,

@@ -79,7 +79,7 @@ const postBlock = async ( req, res, next ) => {
 
 /* GET /api/admin/blocks/affected?start=AAAA-MM-DD HH:MM&end=AAAA-MM-DD HH:MM
 Las reservas confirmadas que caerían dentro de un cierre, antes de crearlo: el panel avisa de ellas
-para que la dueña pueda llamar a esos clientes (el cierre no las cancela). Una reserva cuenta si su hora y media
+para que la dueña pueda llamar a esos clientes (el cierre no las cancela). Una reserva cuenta si su duración
 pisa el tramo, con la misma regla que la web (isTimeBlocked). Ordenadas por día y hora.
 Devuelve solo lo que hace falta para llamar: nombre, teléfono, día, hora y personas */
 const getAffectedReservations = async ( req, res, next ) => {

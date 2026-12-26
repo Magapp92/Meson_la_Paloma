@@ -58,17 +58,17 @@ const getDaySlots = date => {
     return slots
 }
 
-/* Los minutos en que acaba una reserva: su hora más su duración (90 si no la tiene, como las de la web) */
+/* Los minutos en que acaba una reserva: su hora más su duración (60 si no la tiene, como las de la web) */
 const toEndMinutes = reservation => toMinutes( reservation.time ) + ( reservation.durationMinutes ?? BOOKING_RULES.durationMinutes )
 
 /* ¿Cabe una reserva nueva en el aforo del local? El aforo es la suma de los asientos de las mesas en uso.
 Las reservas no ocupan una mesa concreta, sino personas del aforo: hay que mirar que, sumando a todas las personas
 que estén a la vez en el local, no se pase del aforo.
-La reserva nueva ocupa de time a time + durationMinutes (90 si no se dice). Dentro de ese tramo, el número de personas solo sube cuando
+La reserva nueva ocupa de time a time + durationMinutes (60 si no se dice). Dentro de ese tramo, el número de personas solo sube cuando
 empieza otra reserva, así que basta con mirarlo al principio del tramo y en cada momento en que empieza otra.
 - tables: las mesas. reservations: las reservas del día, con time, partySize y (si la tienen) durationMinutes.
 - time, partySize: la reserva nueva.
-- durationMinutes (opcional): cuánto dura la nueva; por defecto, los 90 minutos de las reservas web.
+- durationMinutes (opcional): cuánto dura la nueva; por defecto, los 60 minutos de las reservas web.
   Las que apunta la dueña pueden durar más (una comida de grupo de 3 horas) */
 const fitsCapacity = ({ tables, reservations, time, partySize, durationMinutes = BOOKING_RULES.durationMinutes }) => {
     const capacity = tables.filter( table => table.active !== false ).reduce( ( total, table ) => total + table.seats, 0 )

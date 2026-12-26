@@ -36,9 +36,9 @@ test( 'devuelve las reservas confirmadas del día, ordenadas por hora, con los d
         id: reservations[ 0 ].id, time: '13:30', durationMinutes: 180, partySize: 12, name: 'Comida de Ana',
         phone: '622222222', email: '', notes: '', source: 'owner'
     })
-    /* Las de la web, sin source ni durationMinutes guardados, salen como web y de 90 minutos */
+    /* Las de la web, sin source ni durationMinutes guardados, salen como web y de 60 minutos */
     assert.equal( reservations[ 1 ].source, 'web' )
-    assert.equal( reservations[ 1 ].durationMinutes, 90 )
+    assert.equal( reservations[ 1 ].durationMinutes, 60 )
     /* Nunca el código secreto */
     assert.equal( 'token' in reservations[ 1 ], false )
 })
@@ -90,10 +90,10 @@ test( 'apunta la reserva como de la dueña, sin mesa ni correo, con su duración
     assert.equal( fake.mailer.calls.length, 0 )
 })
 
-test( 'sin duración, 90 minutos', async () => {
+test( 'sin duración, 60 minutos', async () => {
     const { res } = await postOwner( ownerBody() )
 
-    assert.equal( res.body.data.durationMinutes, 90 )
+    assert.equal( res.body.data.durationMinutes, 60 )
 })
 
 test( 'con datos mal escritos responde 400 y no guarda nada', async () => {
@@ -254,7 +254,7 @@ const storedWebReservation = ( overrides = {} ) => fake.insertReservation({
 })
 const webBody = ( overrides = {} ) => ownerBody({ time: '21:00', partySize: 4, name: 'Luis', phone: '611111111', ...overrides })
 
-test( 'cambia una de la web a otra hora: 90 minutos, recordatorio de nuevo y el cliente recibe «Reserva modificada»', async () => {
+test( 'cambia una de la web a otra hora: 60 minutos, recordatorio de nuevo y el cliente recibe «Reserva modificada»', async () => {
     fake.resetMailer()
     const reservation = storedWebReservation()
 
@@ -264,7 +264,7 @@ test( 'cambia una de la web a otra hora: 90 minutos, recordatorio de nuevo y el 
     const saved = fake.store.reservations[ 0 ]
     assert.equal( saved.time, '13:30' )
     assert.equal( saved.partySize, 5 )
-    assert.equal( saved.durationMinutes, 90 )
+    assert.equal( saved.durationMinutes, 60 )
     assert.equal( saved.reminderSent, false )
     assert.equal( fake.mailer.calls.length, 1 )
     assert.equal( fake.mailer.calls[ 0 ].to.email, 'luis@ejemplo.es' )

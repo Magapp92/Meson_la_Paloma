@@ -7,10 +7,10 @@ import { toWords } from '@lib/closure-text.js'
 import { createOwnerReservation, changeReservation } from '@lib/reservation-actions.js'
 import './panel.css'
 
-/* Las duraciones que puede elegir la dueña, de la más corta a la más larga. 90 minutos es la de siempre */
+/* Las duraciones que puede elegir la dueña, de la más corta a la más larga. 60 minutos es la de siempre */
 const DURATIONS = Object.freeze([
-    { minutes: 60, label: '1 hora' },
-    { minutes: 90, label: '1 hora y media (lo normal)' },
+    { minutes: 60, label: '1 hora (lo normal)' },
+    { minutes: 90, label: '1 hora y media' },
     { minutes: 120, label: '2 horas' },
     { minutes: 180, label: '3 horas' },
     { minutes: 240, label: '4 horas' }
@@ -40,7 +40,7 @@ const capitalize = text => text.charAt( 0 ).toUpperCase() + text.slice( 1 )
 4. review: ¿la apunto así? El resumen y "Sí, apuntar". Si la API avisa de algo (más gente que sitios, un tramo
    cerrado), se enseña el aviso y el botón pasa a "Sí, apuntar igualmente".
 Sirve también para cambiar una reserva: con reservation (la de la agenda), empieza con sus datos puestos y guarda el cambio.
-Si es de la web, sigue siendo de 2 a 6 personas y de 1 hora y media, y si cambia el día, la hora o las personas
+Si es de la web, sigue siendo de 2 a 6 personas y de 1 hora, y si cambia el día, la hora o las personas
 se avisa de que al cliente le llegará un correo.
 Es de cliente porque cambia de pantalla sin recargar */
 export const OwnerReservationForm = ({ initialDate = '', reservation = null }) => {
@@ -56,7 +56,7 @@ export const OwnerReservationForm = ({ initialDate = '', reservation = null }) =
             date: reservation.date, time: reservation.time, partySize: String( reservation.partySize ),
             durationMinutes: String( reservation.durationMinutes ), name: reservation.name, phone: reservation.phone, notes: reservation.notes
         }
-        : { date: initialDate, time: '', partySize: '', durationMinutes: '90', name: '', phone: '', notes: '' }
+        : { date: initialDate, time: '', partySize: '', durationMinutes: '60', name: '', phone: '', notes: '' }
     )
     const [ error, setError ] = useState( '' )
     const [ warnings, setWarnings ] = useState( [] )
@@ -185,7 +185,7 @@ export const OwnerReservationForm = ({ initialDate = '', reservation = null }) =
                         <span className="PanelField-label">Personas</span>
                         <input className="PanelField-input" type="number" name="partySize" min={minPeople} max={maxPeople} inputMode="numeric" value={fields.partySize} onChange={changeField} />
                     </label>
-                    {/* Las de la web duran siempre 1 hora y media: no se elige */}
+                    {/* Las de la web duran siempre 1 hora: no se elige */}
                     { !isWeb &&
                         <label className="PanelField">
                             <span className="PanelField-label">¿Cuánto tiempo?</span>

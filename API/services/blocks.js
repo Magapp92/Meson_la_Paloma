@@ -15,11 +15,11 @@ const toMoment = ( date, minutes ) => {
     return moment.toISOString().slice( 0, 16 ).replace( 'T', ' ' )
 }
 
-/* ¿Choca una reserva con algún bloqueo? Una reserva ocupa el local desde su hora hasta durationMinutes después (90).
+/* ¿Choca una reserva con algún bloqueo? Una reserva ocupa el local desde su hora hasta durationMinutes después (60).
 Choca si ese tramo pisa el bloqueo aunque sea un minuto: empieza antes de que el bloqueo acabe
 y acaba después de que el bloqueo empiece. El final del bloqueo es el primer momento libre:
 una reserva que acaba justo cuando empieza el bloqueo, o que empieza justo cuando acaba, no choca.
-Ejemplo: con un evento de 17:00 a 23:00, las 15:30 sí valen (acaba a las 17:00) y las 15:45 no (acabaría a las 17:15).
+Ejemplo: con un evento de 17:00 a 23:00, las 16:00 sí valen (acaba a las 17:00) y las 16:15 no (acabaría a las 17:15).
 - date 'AAAA-MM-DD', time 'HH:MM': la reserva.
 - blocks: los bloqueos, cada uno con start y end.
 - durationMinutes (opcional): cuánto dura la reserva; por defecto, la de las reservas web */

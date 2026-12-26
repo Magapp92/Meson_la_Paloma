@@ -17,11 +17,11 @@ const { fail } = require( './http' )
 const NOT_FOUND_MESSAGE = 'Esa reserva no existe'
 
 /* Lo que ve la dueña de cada reserva en la agenda. Sin el código secreto ni los datos internos.
-Las reservas de antes no tienen source ni durationMinutes: cuentan como de la web y de 90 minutos */
+Las reservas de antes no tienen source ni durationMinutes: cuentan como de la web y de la duración de siempre (60 minutos) */
 const toAgendaReservation = reservation => ({
     id: String( reservation._id ),
     time: reservation.time,
-    durationMinutes: reservation.durationMinutes ?? 90,
+    durationMinutes: reservation.durationMinutes ?? BOOKING_RULES.durationMinutes,
     partySize: reservation.partySize,
     name: reservation.name,
     phone: reservation.phone,
@@ -146,7 +146,7 @@ Cambia una reserva desde el panel (la dueña ya ha hablado con el cliente). Reci
 avisos (aforo y cierre, sin contarse a sí misma). El correo no se cambia aquí.
 Las reservas de la web, como las suyas, no ocupan una mesa concreta sino personas del aforo: si se pasa, la dueña recibe
 el mismo aviso y puede confirmarlo (lo decidió la usuaria). Además, como el cliente tiene su correo:
-- siguen siendo de 2 a 6 personas y de 90 minutos (la duración que llegue se ignora);
+- siguen siendo de 2 a 6 personas y de 60 minutos (la duración que llegue se ignora);
 - si cambian el día, la hora o las personas, el recordatorio vuelve a enviarse y el cliente recibe el correo «Reserva modificada»;
 - si solo cambian el nombre, el teléfono o las notas, no se manda correo.
 - Si no existe, 404; si está cancelada, 409: no se puede cambiar una reserva cancelada */

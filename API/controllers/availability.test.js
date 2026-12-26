@@ -63,7 +63,7 @@ describe( 'GET /api/availability (getAvailability)', () => {
         assert.equal( res.body.data.times.at( -1 ), '22:00' )
     })
 
-    /* Con 25 personas a las 21:00 (el aforo lleno), para 6 personas faltan las horas de 19:45 a 22:00.
+    /* Con 25 personas a las 21:00 (el aforo lleno), para 6 personas faltan las horas de 20:15 a 21:45.
     Las reservas canceladas no cuentan: con la de 6 cancelada son 19, y 6 más todavía caben */
     test( 'quita las horas que no caben en el aforo y no cuenta las canceladas', async () => {
         reserve( 7, '21:00', { partySize: 9 } )
@@ -77,9 +77,10 @@ describe( 'GET /api/availability (getAvailability)', () => {
         const { res } = await askAvailability({ date: '2026-12-01', partySize: '6' })
         const { times } = res.body.data
 
-        assert.ok( times.includes( '19:30' ) )
-        assert.ok( !times.includes( '19:45' ) )
-        assert.ok( !times.includes( '22:00' ) )
+        assert.ok( times.includes( '20:00' ) )
+        assert.ok( !times.includes( '20:15' ) )
+        assert.ok( !times.includes( '21:45' ) )
+        assert.ok( times.includes( '22:00' ) )
         assert.ok( times.includes( '13:00' ) )
     })
 
@@ -129,7 +130,7 @@ describe( 'GET /api/availability (getAvailability)', () => {
     })
 
     /* Un evento el martes 1 de diciembre de 17:00 a 23:00: salen las comidas y no las cenas.
-    Las 15:30 sí (acaba justo a las 17:00) y las 15:45 no (acabaría a las 17:15) */
+    Las 16:00, la última de comidas, sí (acaba justo a las 17:00) */
     test( 'quita las horas que pisarían un bloqueo', async () => {
         fake.insertBlock({ start: '2026-12-01 17:00', end: '2026-12-01 23:00' })
 
@@ -137,8 +138,7 @@ describe( 'GET /api/availability (getAvailability)', () => {
         const { times } = res.body.data
 
         assert.equal( times[ 0 ], '13:00' )
-        assert.ok( times.includes( '15:30' ) )
-        assert.ok( !times.includes( '15:45' ) )
+        assert.ok( times.includes( '16:00' ) )
         assert.ok( !times.includes( '19:00' ) )
         assert.ok( !times.includes( '22:00' ) )
     })

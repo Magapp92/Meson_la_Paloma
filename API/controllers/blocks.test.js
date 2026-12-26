@@ -91,9 +91,9 @@ describe( 'GET /api/admin/blocks/affected (getAffectedReservations)', () => {
 
     test( 'devuelve las confirmadas que pisan el cierre, ordenadas y solo con los datos para llamar', async () => {
         reserve( '2026-12-05', '21:00', 'Luis' )
-        reserve( '2026-12-05', '15:45', 'Ana' )
+        reserve( '2026-12-05', '16:15', 'Ana' )
         /* Acaba justo a las 17:00: no pisa el evento */
-        reserve( '2026-12-05', '15:30', 'Eva' )
+        reserve( '2026-12-05', '16:00', 'Eva' )
         /* Cancelada: no cuenta */
         reserve( '2026-12-05', '20:00', 'Pepe', { status: 'cancelled' } )
         /* Otro día: no cuenta */

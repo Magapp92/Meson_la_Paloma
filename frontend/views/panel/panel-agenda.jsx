@@ -106,8 +106,8 @@ const AgendaGroup = ({ title, reservations, dayReservations, capacity, date }) =
                         </p>
                         <p className="PanelReservation-detail">
                             { reservation.partySize === 1 ? '1 persona' : `${ reservation.partySize } personas` }
-                            {/* La duración solo si no es la de siempre (1 h 30) */}
-                            { reservation.durationMinutes !== 90 && ` · ${ durationInWords( reservation.durationMinutes ) }` }
+                            {/* La duración solo si no es la de siempre (1 hora) */}
+                            { reservation.durationMinutes !== 60 && ` · ${ durationInWords( reservation.durationMinutes ) }` }
                         </p>
                         {/* El teléfono es un enlace: en el móvil, al pulsarlo, llama. Con el icono de teléfono de la web, en crema */}
                         <a href={`tel:${ reservation.phone.replace( /\s/g, '' ) }`} className="PanelReservation-phone">

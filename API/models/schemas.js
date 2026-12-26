@@ -71,7 +71,7 @@ source dice de dónde viene la reserva:
 - 'owner': la apunta la dueña en el panel (en persona o por teléfono). Puede ser de cualquier tamaño y no recibe correos:
   el correo es opcional, y la aceptación de la privacidad (que se gestiona en persona) no se pide.
   Por eso esos campos son obligatorios solo en las de la web.
-durationMinutes es cuánto tiempo ocupa la reserva: 90 minutos por defecto, como las de la web; la dueña puede cambiarlo.
+durationMinutes es cuánto tiempo ocupa la reserva: 60 minutos por defecto, como las de la web; la dueña puede cambiarlo.
 timestamps añade createdAt y updatedAt solos */
 
 /* ¿Es una reserva de la web? Para los campos que solo son obligatorios en ellas. Va con function (no flecha)

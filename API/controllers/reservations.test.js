@@ -345,12 +345,12 @@ describe( 'POST /api/reservations (postReservation)', () => {
     })
 
     /* Lo que cabe no afecta: a la vez se guardan otra reserva de 4 a la misma hora (8 de 25 sitios)
-    y otra de 22 justo 90 minutos después (21:00 → 22:30, ya no coinciden). La nueva se queda: 201 */
-    test( 'otra reserva que cabe en el aforo o a 90 minutos o más no la anula', async () => {
+    y otra de 22 justo 60 minutos después (21:00 → 22:00, ya no coinciden). La nueva se queda: 201 */
+    test( 'otra reserva que cabe en el aforo o a 60 minutos o más no la anula', async () => {
         fake.hooks.afterCreate = created => {
             const other = { name: 'Otra', phone: '600000000', email: 'otra@ejemplo.es', date: created.date }
             fake.insertReservation({ ...other, partySize: 4, time: created.time, token: TOKEN_B })
-            fake.insertReservation({ ...other, partySize: 22, time: '22:30', token: TOKEN_MISSING })
+            fake.insertReservation({ ...other, partySize: 22, time: '22:00', token: TOKEN_MISSING })
         }
 
         const { res } = await fake.callHandler( postReservation, { body: validBody() } )

@@ -104,8 +104,8 @@ test( 'aforo: cabe mientras la suma de personas a la vez no pase de los 25 asien
 })
 
 test( 'aforo: cuenta las reservas que coinciden en algún momento, no solo las que empiezan a la vez', () => {
-    /* Un grupo de 22 de 20:00 a 21:30: a las 21:00 una reserva de 4 coincide con él media hora */
-    const reservations = [ ownerReservation( '20:00', 22 ) ]
+    /* Un grupo de 22 de 20:30 a 21:30: a las 21:00 una reserva de 4 coincide con él media hora */
+    const reservations = [ ownerReservation( '20:30', 22 ) ]
 
     assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '21:00', partySize: 4 }), false )
     /* A las 21:30 el grupo ya se ha ido */
@@ -113,9 +113,9 @@ test( 'aforo: cuenta las reservas que coinciden en algún momento, no solo las q
 })
 
 test( 'aforo: dos reservas que no coinciden entre sí no se suman', () => {
-    /* 15 personas de 13:00 a 14:30 y 15 de 14:30 a 16:00: a las 13:45, una reserva de 10 coincide con las dos,
+    /* 15 personas de 13:00 a 14:00 y 15 de 14:00 a 15:00: a las 13:45, una reserva de 10 coincide con las dos,
     pero nunca con las dos a la vez (25 personas como mucho) */
-    const reservations = [ ownerReservation( '13:00', 15 ), ownerReservation( '14:30', 15 ) ]
+    const reservations = [ ownerReservation( '13:00', 15 ), ownerReservation( '14:00', 15 ) ]
 
     assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '13:45', partySize: 6 }), true )
     assert.equal( fitsCapacity({ tables: TABLES, reservations, time: '13:45', partySize: 11 }), false )
@@ -128,16 +128,17 @@ test( 'aforo: una reserva más larga ocupa más tiempo y las canceladas no cuent
 })
 
 test( 'las horas libres quitan las que no caben en el aforo', () => {
-    /* Un grupo de 22 a las 21:00: no caben 4 personas más entre las 19:45 y las 22:00 */
+    /* Un grupo de 22 a las 21:00: no caben 4 personas más entre las 20:15 y las 21:45 */
     const times = getAvailableTimes({ date: '2026-12-01', partySize: 4, tables: TABLES, reservations: [ ownerReservation( '21:00', 22 ) ], now: NOW })
 
-    assert.ok( times.includes( '19:30' ) )
-    assert.ok( !times.includes( '19:45' ) )
-    assert.ok( !times.includes( '22:00' ) )
+    assert.ok( times.includes( '20:00' ) )
+    assert.ok( !times.includes( '20:15' ) )
+    assert.ok( !times.includes( '21:45' ) )
+    assert.ok( times.includes( '22:00' ) )
     assert.ok( times.includes( '13:00' ) )
 })
 test( 'aforo: una reserva nueva más larga coincide con más reservas', () => {
-    /* Un grupo de 22 a las 16:00: una reserva de 4 a las 13:30 de 90 minutos acaba a las 15:00 y cabe;
+    /* Un grupo de 22 a las 16:00: una reserva de 4 a las 13:30 de 60 minutos acaba a las 14:30 y cabe;
     si dura 3 horas, llega hasta las 16:30 y ya no cabe */
     const reservations = [ ownerReservation( '16:00', 22 ) ]
 

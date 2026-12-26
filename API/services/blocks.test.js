@@ -37,14 +37,14 @@ describe( 'isTimeBlocked', () => {
     })
 
     test( 'evento de 17:00 a 23:00: una reserva que lo pisaría aunque sea un poco queda bloqueada', () => {
-        /* Las 15:45 acabarían a las 17:15: pisa el evento */
-        assert.equal( isTimeBlocked({ date: '2026-11-14', time: '15:45', blocks: [ EVENT ] }), true )
+        /* Las 16:15 acabarían a las 17:15: pisa el evento */
+        assert.equal( isTimeBlocked({ date: '2026-11-14', time: '16:15', blocks: [ EVENT ] }), true )
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '20:00', blocks: [ EVENT ] }), true )
     })
 
     test( 'evento de 17:00 a 23:00: acabar justo cuando empieza, o empezar justo cuando acaba, sí vale', () => {
-        /* Las 15:30 acaban a las 17:00, justo al empezar el evento */
-        assert.equal( isTimeBlocked({ date: '2026-11-14', time: '15:30', blocks: [ EVENT ] }), false )
+        /* Las 16:00 acaban a las 17:00, justo al empezar el evento */
+        assert.equal( isTimeBlocked({ date: '2026-11-14', time: '16:00', blocks: [ EVENT ] }), false )
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '13:00', blocks: [ EVENT ] }), false )
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '23:00', blocks: [ EVENT ] }), false )
     })
@@ -59,7 +59,7 @@ describe( 'isTimeBlocked', () => {
     })
 
     test( 'una reserva más larga (durationMinutes) llega a pisar un bloqueo que la normal no pisa', () => {
-        /* A las 14:00, con 90 minutos acaba a las 15:30; con 4 horas acabaría a las 18:00, ya dentro del evento */
+        /* A las 14:00, con 60 minutos acaba a las 15:00; con 4 horas acabaría a las 18:00, ya dentro del evento */
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '14:00', blocks: [ EVENT ] }), false )
         assert.equal( isTimeBlocked({ date: '2026-11-14', time: '14:00', blocks: [ EVENT ], durationMinutes: 240 }), true )
     })
