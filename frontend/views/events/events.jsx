@@ -1,7 +1,7 @@
 
 import { BookingBand } from '@components/booking-band/booking-band.jsx'
 import { Button } from '@components/button/button.jsx'
-import { CONTACT, TIME_ZONE } from '@const/business.js'
+import { CONTACT, DAILY_MENU, TIME_ZONE } from '@const/business.js'
 import './events.css'
 
 /* Tipos de celebración que se pueden organizar en el mesón, con un texto corto cada uno.
@@ -16,9 +16,9 @@ const EVENT_TYPES = Object.freeze([
 
 /* Encargos para recoger, con cuándo hay que pedirlos. Sin precios: se consultan por teléfono o WhatsApp (lo decidió la dueña) */
 const ORDERS = Object.freeze([
-    { title: 'Pollos asados', text: 'Resérvalo antes de las 18:00 del día anterior. Pedido mínimo de 5 pollos.' },
-    { title: 'Paella', text: 'Resérvalo antes de las 18:00 del día anterior.' },
-    { title: 'Costillas BBQ', text: 'Resérvalo antes de las 18:00 del día anterior.' },
+    { title: 'Pollos asados', text: 'Resérvalos antes de las 18:00 del día anterior. Pedido mínimo de 5 pollos.' },
+    { title: 'Paella', text: 'Resérvala antes de las 18:00 del día anterior.' },
+    { title: 'Costillas BBQ', text: 'Resérvalas antes de las 18:00 del día anterior.' },
     { title: 'Tortilla entera', text: 'De patatas o rellena. Resérvala el día anterior o, como tarde, hasta las 11:00 del mismo día.' }
 ])
 
@@ -31,7 +31,7 @@ const getMadridMonth = () => {
     return madridNow.getMonth() + 1
 }
 
-/* Página de menús y eventos: los tipos de celebración, los encargos y cómo pedir presupuesto.
+/* Página de menús y eventos: los tipos de celebración, el menú del día, los encargos y cómo pedir presupuesto.
 Los menús cerrados con precio se añadirán cuando el mesón los tenga */
 export const Events = () => {
 
@@ -61,11 +61,25 @@ export const Events = () => {
                     )}
                 </ul>
             </section>
+            {/* En el menú del día agrupamos el título, cuándo se sirve y una tarjeta con el precio de cada uno.
+            El id permite enlazar aquí desde la portada */}
+            <section id="menu-del-dia" className="Container DailyMenu">
+                <h2 className="DailyMenu-title">Menú del día</h2>
+                <p className="DailyMenu-text">{DAILY_MENU.days}, hasta las {DAILY_MENU.until}. Cada día un menú diferente.</p>
+                <ul className="DailyMenu-list">
+                    { DAILY_MENU.options.map( option =>
+                        <li key={option.name} className="DailyMenu-item">
+                            <h3 className="DailyMenu-name">{option.name}</h3>
+                            <p className="DailyMenu-price">{option.price} €</p>
+                        </li>
+                    )}
+                </ul>
+            </section>
             {/* En los encargos agrupamos el título, una tarjeta por cada uno y los botones para pedirlos.
             El id permite enlazar aquí desde la carta */}
             <section id="encargos" className="Container Orders">
                 <h2 className="Orders-title">Encargos</h2>
-                <p className="Orders-text">Para recoger en el mesón cualquier día, menos los lunes. Consulta precios por teléfono o WhatsApp.</p>
+                <p className="Orders-text">Para recoger en el mesón cualquier día, a excepción de los lunes, que estamos cerrados. Consulta precios por teléfono o WhatsApp.</p>
                 <ul className="Orders-list">
                     { ORDERS.map( order =>
                         <li key={order.title} className="Orders-item">
@@ -75,8 +89,8 @@ export const Events = () => {
                     )}
                 </ul>
                 <div className="Orders-actions">
-                    <Button href={CONTACT.phoneHref} title="Llamar al mesón">Llamar al {CONTACT.phone}</Button>
-                    <Button href={CONTACT.whatsappHref} variant="ghost" target="_blank" rel="noopener noreferrer" title="Escribir al mesón por WhatsApp">WhatsApp</Button>
+                    <Button href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer" title="Escribir al mesón por WhatsApp">WhatsApp</Button>
+                    <Button href={CONTACT.phoneHref} variant="ghost" title="Llamar al mesón">Llamar al {CONTACT.phone}</Button>
                 </div>
             </section>
             {/* En el presupuesto agrupamos la invitación a contactar y los botones para llamar o escribir */}

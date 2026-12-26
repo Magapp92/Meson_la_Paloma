@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Button } from '@components/button/button.jsx'
 import { PartySizes } from '@components/party-sizes/party-sizes.jsx'
 import { RestaurantData } from '@components/restaurant-data/restaurant-data.jsx'
-import { CONTACT } from '@const/business.js'
+import { CONTACT, DAILY_MENU } from '@const/business.js'
 import { ROUTES } from '@const/routes.js'
 import { THEMED_NIGHTS } from '@const/themed-nights.js'
 import './home.css'
@@ -106,6 +106,11 @@ export const Home = () => {
             y el botón para ver la carta completa */}
             <section className="Container FeaturedDishes">
                 <h2 className="FeaturedDishes-title">Los favoritos de la casa</h2>
+                {/* El menú del día, con sus precios y el enlace a su sección en Menús y eventos */}
+                <p className="FeaturedDishes-dailyMenu">
+                    {DAILY_MENU.days}, menú del día a {DAILY_MENU.options[ 0 ].price} € y especial a {DAILY_MENU.options[ 1 ].price} €, hasta las {DAILY_MENU.until}.{' '}
+                    <Link href={`${ ROUTES.EVENTS }#menu-del-dia`} className="FeaturedDishes-dailyMenuLink" title="Ir al menú del día">Ver el menú del día</Link>
+                </p>
                 <ul className="FeaturedDishes-list">
                     { FEATURED_DISHES.map( dish =>
                         <li key={dish.name} className="FeaturedDishes-item">

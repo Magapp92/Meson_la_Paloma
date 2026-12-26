@@ -144,6 +144,23 @@
     text-transform: uppercase;
 }
 
+/* Línea del menú del día bajo el título, en gris claro */
+.FeaturedDishes-dailyMenu{
+    max-width: 40rem;
+    margin-top: 1rem;
+
+    font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Enlace al menú del día, en mostaza y subrayado */
+.FeaturedDishes-dailyMenuLink{
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
 /* Dos columnas de platos con mucho aire entre ellas */
 .FeaturedDishes-list{
     margin-block: clamp(2rem, 4vw, 3rem);
