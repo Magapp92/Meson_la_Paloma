@@ -1,7 +1,9 @@
 
+import Link from 'next/link'
 import { BookingBand } from '@components/booking-band/booking-band.jsx'
 import { DishList } from '@components/dish-list/dish-list.jsx'
 import { CONTACT } from '@const/business.js'
+import { ROUTES } from '@const/routes.js'
 import { getInternalHeaders } from '@lib/internal-headers.js'
 import './food-menu.css'
 
@@ -22,6 +24,9 @@ const getMenu = async () => {
         return null
     }
 }
+
+/* La categoría de la carta que también se puede encargar: bajo ella va un enlace a los encargos de Menús y eventos */
+const ORDERS_CATEGORY = 'pollos'
 
 /* Página de la carta: el título y todas las categorías con sus platos y precios, que llegan de la API.
 Es async porque tiene que esperar a la API antes de pintar */
@@ -73,6 +78,11 @@ export const FoodMenu = async () => {
                                 </div>
                                 <DishList dishes={category.dishes} priceLabels={category.priceLabels} />
                                 { category.note && <p className="FoodMenu-categoryNote">{category.note}</p> }
+                                { category.slug === ORDERS_CATEGORY &&
+                                    <p className="FoodMenu-categoryNote">
+                                        <Link href={`${ ROUTES.EVENTS }#encargos`} className="FoodMenu-ordersLink" title="Ir a los encargos">¿Lo quieres para llevar? Encárgalos</Link>
+                                    </p>
+                                }
                             </section>
                         )}
                     </div>

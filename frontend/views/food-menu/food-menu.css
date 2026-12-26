@@ -189,6 +189,13 @@
     line-height: 1.4;
 }
 
+/* Enlace a los encargos, en mostaza y subrayado */
+.FoodMenu-ordersLink{
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
 
 /* MÓVIL */
 

@@ -2,11 +2,12 @@
 /* Datos del mesón que usan varias partes de la web */
 
 /* Datos de contacto. El teléfono va dos veces: como se lee y como lo entiende el móvil para llamar
-(tel: con el prefijo de España y sin espacios). directionsHref abre Google Maps con la dirección
-y mapEmbedSrc es el mapa para insertar en la web (el mismo que tenía la web antigua) */
+(tel: con el prefijo de España y sin espacios). whatsappHref abre el chat de WhatsApp con el mismo número, sin mensaje.
+directionsHref abre Google Maps con la dirección y mapEmbedSrc es el mapa para insertar en la web (el mismo que tenía la web antigua) */
 export const CONTACT = Object.freeze({
     phone: '608 83 65 64',
     phoneHref: 'tel:+34608836564',
+    whatsappHref: 'https://wa.me/34608836564',
     email: 'info@mesonlapaloma.com',
     street: 'C/ Artajona, 9',
     city: '28039 Madrid',

@@ -77,6 +77,76 @@
 }
 
 
+/* ENCARGOS */
+
+/* Separación con los tipos de celebración */
+.Orders{
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+/* Título de la sección, como el del presupuesto */
+.Orders-title{
+    font-family: var(--font-title);
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+/* Frase en gris claro con un ancho máximo */
+.Orders-text{
+    max-width: 40rem;
+    margin-top: 1rem;
+
+    font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Las tarjetas en fila, como las de los tipos de celebración */
+.Orders-list{
+    margin-top: 1.75rem;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+}
+
+/* Cada tarjeta con el fondo un poco más claro, esquinas redondeadas y una línea mostaza arriba */
+.Orders-item{
+    padding: clamp(1.5rem, 2.5vw, 2rem);
+    border-top: .25rem solid var(--accent);
+    border-radius: 1.125rem;
+
+    background-color: var(--surface);
+}
+
+/* Nombre del encargo */
+.Orders-itemTitle{
+    font-family: var(--font-title);
+    font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+/* Cuándo hay que pedirlo, en gris claro */
+.Orders-itemText{
+    margin-top: .75rem;
+
+    font-size: 1rem;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Botones en fila, bajando de línea si no caben */
+.Orders-actions{
+    margin-top: 1.75rem;
+
+    display: flex;
+    flex-flow: row wrap;
+    gap: .8rem;
+}
+
+
 /* PRESUPUESTO */
 
 /* Separación con las tarjetas y con la franja de reserva */
