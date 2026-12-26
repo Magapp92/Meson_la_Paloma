@@ -92,6 +92,18 @@ const fitsCapacity = ({ tables, reservations, time, partySize, durationMinutes =
     })
 }
 
+/* ¿Se puede reservar todavía esa hora, mirando la antelación? Los días siguientes valen siempre
+(el tope de maxDaysAhead se mira aparte). Hoy, las comidas no (sameDayLunch: false) y las cenas solo
+si faltan al menos minNoticeMinutes. Las horas 'HH:MM' se comparan como texto: '13:15' < '16:00'.
+- date 'AAAA-MM-DD', time 'HH:MM': la hora que se quiere reservar.
+- now: el momento actual en Madrid, { date, time } */
+const meetsNotice = ({ date, time, now }) => {
+    if ( date !== now.date ) return true
+    if ( !BOOKING_RULES.sameDayLunch && time <= BOOKING_RULES.services.lunch.last ) return false
+
+    return toMinutes( time ) >= toMinutes( now.time ) + BOOKING_RULES.minNoticeMinutes
+}
+
 /* Horas libres para reservar un día con un número de personas.
 - tables: las mesas.
 - reservations: las reservas de ese día.
@@ -106,11 +118,8 @@ const getAvailableTimes = ({ date, partySize, tables, reservations, now }) => {
     const daysAhead = daysBetween( now.date, date )
     if ( daysAhead < 0 || daysAhead > BOOKING_RULES.maxDaysAhead ) return []
 
-    /* Antelación mínima: las horas de hoy tienen que estar al menos minNoticeMinutes por delante de ahora */
-    const minMinutes = daysAhead === 0 ? toMinutes( now.time ) + BOOKING_RULES.minNoticeMinutes : 0
-
     return getDaySlots( date )
-        .filter( time => toMinutes( time ) >= minMinutes )
+        .filter( time => meetsNotice({ date, time, now }) )
         .filter( time => fitsCapacity({ tables, reservations, time, partySize }) )
 }
 
@@ -118,14 +127,11 @@ const getAvailableTimes = ({ date, partySize, tables, reservations, now }) => {
 const addDays = ( date, days ) => new Date( parseDate( date ).getTime() + days * MS_PER_DAY ).toISOString().slice( 0, 10 )
 
 /* Días en los que se puede reservar, desde hoy hasta dentro de maxDaysAhead días.
-Un día sale si tiene alguna hora de entrada; hoy, solo si queda alguna con la antelación mínima.
+Un día sale si tiene alguna hora de entrada que cumpla la antelación (meetsNotice).
 No mira las mesas: eso depende de cuántas personas sean y lo calcula getAvailableTimes */
-const getOpenDays = now => {
-    const minMinutesToday = toMinutes( now.time ) + BOOKING_RULES.minNoticeMinutes
-
-    return Array.from({ length: BOOKING_RULES.maxDaysAhead + 1 }, ( _, index ) => addDays( now.date, index ) )
-        .filter( date => getDaySlots( date ).some( time => date !== now.date || toMinutes( time ) >= minMinutesToday ) )
-}
+const getOpenDays = now =>
+    Array.from({ length: BOOKING_RULES.maxDaysAhead + 1 }, ( _, index ) => addDays( now.date, index ) )
+        .filter( date => getDaySlots( date ).some( time => meetsNotice({ date, time, now }) ) )
 
 module.exports = {
     toMinutes,
@@ -134,6 +140,7 @@ module.exports = {
     daysBetween,
     getDaySlots,
     fitsCapacity,
+    meetsNotice,
     getAvailableTimes,
     getOpenDays
 }

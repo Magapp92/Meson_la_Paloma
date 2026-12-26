@@ -121,12 +121,12 @@ describe( 'GET /api/availability (getAvailability)', () => {
         }
     })
 
-    /* Hoy (el "ahora" fijo son las 10:00) solo salen horas con 2 horas de antelación: desde las 13:00 todas */
+    /* Hoy (el "ahora" fijo son las 10:00) las comidas ya no se reservan: solo salen las 13 cenas, de 19:00 a 22:00 */
     test( 'hoy aplica la antelación mínima con el "ahora" fijo', async () => {
         const { res } = await askAvailability({ date: '2026-11-25', partySize: '2' })
 
-        assert.equal( res.body.data.times[ 0 ], '13:00' )
-        assert.equal( res.body.data.times.length, 26 )
+        assert.equal( res.body.data.times[ 0 ], '19:00' )
+        assert.equal( res.body.data.times.length, 13 )
     })
 
     /* Un evento el martes 1 de diciembre de 17:00 a 23:00: salen las comidas y no las cenas.

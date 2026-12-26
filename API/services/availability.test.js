@@ -60,11 +60,15 @@ test( 'solo deja reservar hasta 30 días vista y nunca en el pasado', () => {
     assert.deepEqual( times( '2026-11-24' ), [] )
 })
 
-test( 'hoy, solo las horas que quedan al menos 2 horas por delante', () => {
+test( 'hoy no se reservan comidas, y las cenas solo con 4 horas por delante', () => {
     const times = time => getAvailableTimes({ date: '2026-11-25', partySize: 2, tables: TABLES, reservations: [], now: { date: '2026-11-25', time } })
 
-    assert.equal( times( '12:00' )[ 0 ], '14:00' )
-    assert.deepEqual( times( '20:30' ), [] )
+    /* A las 10:00 las comidas de hoy ya no salen, aunque falten 3 horas: la primera es la primera cena */
+    assert.equal( times( '10:00' )[ 0 ], '19:00' )
+    assert.equal( times( '16:00' )[ 0 ], '20:00' )
+    assert.deepEqual( times( '18:30' ), [] )
+    /* Mañana, las comidas sí */
+    assert.equal( getAvailableTimes({ date: '2026-11-26', partySize: 2, tables: TABLES, reservations: [], now: { date: '2026-11-25', time: '21:00' } })[ 0 ], '13:00' )
 })
 
 test( 'aunque no quede una mesa suelta de su tamaño, si cabe en el aforo esa hora sale (se juntan mesas)', () => {
@@ -86,10 +90,10 @@ test( 'los días que abre: de hoy a dentro de 30 días, sin los lunes', () => {
     assert.equal( days.length, 27 )
 })
 
-test( 'hoy no sale si ya no queda ninguna hora con 2 horas de antelación', () => {
+test( 'hoy no sale si ya no queda ninguna hora con la antelación', () => {
     assert.equal( getOpenDays({ date: '2026-11-25', time: '21:00' })[ 0 ], '2026-11-26' )
-    /* El domingo a las 15:00: la última comida es a las 16:00, a menos de 2 horas */
-    assert.equal( getOpenDays({ date: '2026-11-29', time: '15:00' })[ 0 ], '2026-12-01' )
+    /* El domingo solo hay comidas, y las de hoy ya no se reservan: aunque sean las 10:00, el primer día es el martes */
+    assert.equal( getOpenDays({ date: '2026-11-29', time: '10:00' })[ 0 ], '2026-12-01' )
 })
 
 /* Una reserva apuntada por la dueña: sin mesa, con sus personas y, si se quiere, otra duración */

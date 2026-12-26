@@ -186,7 +186,7 @@ const postReservation = async ( req, res, next ) => {
         const [ tables, reservations, blocks ] = await getDayBookings( date )
 
         /* ¿Sigue libre esa hora? Con el mismo cálculo que la disponibilidad: si entre tanto ha pasado
-        el margen de 2 horas, se han ocupado las mesas o la hora ha quedado bloqueada, ya no aparece */
+        el margen de antelación, se han ocupado las mesas o la hora ha quedado bloqueada, ya no aparece */
         const times = getAvailableTimes({ date, partySize, tables, reservations, now })
         if ( !times.includes( time ) || isTimeBlocked({ date, time, blocks }) ) return fail( res, 409, NOT_FREE_MESSAGE )
 
@@ -340,7 +340,7 @@ const updateReservation = async ( req, res, next ) => {
 
         /* Si no cambia nada respondemos 200 con el mismo mensaje, para que la página "Mi reserva" lo trate igual,
         pero sin guardar ni enviar correo: no hay nada nuevo que contar. Va antes de mirar las horas libres
-        porque su propia hora puede estar ya dentro de las 2 horas de antelación y saldría como no libre */
+        porque su propia hora puede estar ya dentro del margen de antelación y saldría como no libre */
         if ( reservation.date === date && reservation.time === time && reservation.partySize === partySize ) {
             return res.status( 200 ).json({
                 message: 'Reserva modificada',
@@ -348,7 +348,7 @@ const updateReservation = async ( req, res, next ) => {
             })
         }
 
-        /* Dentro de las 2 horas (minNoticeMinutes) antes de la reserva ya no se cambia por la web: que llamen.
+        /* Dentro de las 4 horas (minNoticeMinutes) antes de la reserva ya no se cambia por la web: que llamen.
         Miramos la hora que tiene la reserva ahora, no la nueva. Que no ha empezado ya lo hemos comprobado arriba.
         Va antes de calcular las horas libres para dar este mensaje claro y no el de "esa hora ya no está libre" */
         if ( reservation.date === now.date && toMinutes( reservation.time ) - toMinutes( now.time ) < BOOKING_RULES.minNoticeMinutes ) {

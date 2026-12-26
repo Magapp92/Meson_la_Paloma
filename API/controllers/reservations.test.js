@@ -810,9 +810,9 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         assert.equal( fake.mailer.calls.length, 0 )
     })
 
-    /* Dentro de las 2 horas de antelación no se cambia por la web: 409 con el mensaje de llamar, sin tocar nada.
+    /* Dentro de las 4 horas de antelación no se cambia por la web: 409 con el mensaje de llamar, sin tocar nada.
     La reserva es de hoy a las 11:30 (el "ahora" fijo es las 10:00): no ha empezado, pero faltan 90 minutos */
-    test( 'a menos de 2 horas de la reserva responde 409 "llámanos"', async () => {
+    test( 'a menos de 4 horas de la reserva responde 409 "llámanos"', async () => {
         storedReservation({ date: '2026-11-25', time: '11:30' })
         const { res } = await fake.callHandler( updateReservation, {
             params: { token: TOKEN_A },
@@ -820,14 +820,14 @@ describe( 'PATCH /api/reservations/:token (updateReservation)', () => {
         })
 
         assert.equal( res.statusCode, 409 )
-        assert.deepEqual( res.body, { message: 'Faltan menos de 2 horas para tu reserva: para cambiarla, llámanos', data: null } )
+        assert.deepEqual( res.body, { message: 'Faltan menos de 4 horas para tu reserva: para cambiarla, llámanos', data: null } )
         assert.equal( fake.getReservationByToken( TOKEN_A ).date, '2026-11-25' )
         assert.equal( fake.mailer.calls.length, 0 )
     })
 
-    /* Justo a 2 horas (12:00) todavía se puede cambiar */
-    test( 'a 2 horas justas de la reserva todavía se puede cambiar', async () => {
-        storedReservation({ date: '2026-11-25', time: '12:00' })
+    /* Justo a 4 horas (14:00) todavía se puede cambiar */
+    test( 'a 4 horas justas de la reserva todavía se puede cambiar', async () => {
+        storedReservation({ date: '2026-11-25', time: '14:00' })
         const { res } = await fake.callHandler( updateReservation, {
             params: { token: TOKEN_A },
             body: { date: '2026-12-01', time: '21:00', partySize: 4 }

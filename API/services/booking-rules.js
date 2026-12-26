@@ -5,8 +5,10 @@ const BOOKING_RULES = Object.freeze({
     slotMinutes: 15,
     /* Cuánto tiempo ocupa cada reserva su sitio: 1 hora, lo decidió la dueña */
     durationMinutes: 60,
-    /* Antelación: como mínimo 2 horas antes y como máximo 30 días vista */
-    minNoticeMinutes: 120,
+    /* Antelación (lo decidió la dueña): las cenas, como mínimo 4 horas antes; las comidas, como tarde el día anterior,
+    porque a mediodía es cuando más se llena (sameDayLunch: false). Como máximo, 30 días vista */
+    minNoticeMinutes: 240,
+    sameDayLunch: false,
     maxDaysAhead: 30,
     /* Personas por reserva. Más de 6 es un grupo y se reserva por teléfono */
     minPartySize: 2,

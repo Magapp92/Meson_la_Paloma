@@ -252,21 +252,25 @@ export const BookingForm = ({ initialPartySize = null, days, editToken, initial,
                 }
                 {/* Paso 2: los días en los que se puede reservar */}
                 { step === 2 &&
-                    <div className="DayPicker">
-                        { days.map( day =>
-                            <button
-                                key={day.date}
-                                type="button"
-                                className={`DayPicker-day ${ date === day.date ? 'isSelected' : '' }`}
-                                aria-pressed={date === day.date}
-                                onClick={ () => chooseDate( day.date ) }
-                            >
-                                <span className="DayPicker-weekday">{day.weekday}</span>
-                                <span className="DayPicker-number">{day.day}</span>
-                                <span className="DayPicker-month">{day.month}</span>
-                            </button>
-                        )}
-                    </div>
+                    <>
+                        <div className="DayPicker">
+                            { days.map( day =>
+                                <button
+                                    key={day.date}
+                                    type="button"
+                                    className={`DayPicker-day ${ date === day.date ? 'isSelected' : '' }`}
+                                    aria-pressed={date === day.date}
+                                    onClick={ () => chooseDate( day.date ) }
+                                >
+                                    <span className="DayPicker-weekday">{day.weekday}</span>
+                                    <span className="DayPicker-number">{day.day}</span>
+                                    <span className="DayPicker-month">{day.month}</span>
+                                </button>
+                            )}
+                        </div>
+                        {/* La antelación, la misma que aplica la API (BOOKING_RULES): así nadie busca una comida para hoy */}
+                        <p className="BookingStep-note">Para comer, reserva como tarde el día anterior. Para cenar, hasta 4 horas antes.</p>
+                    </>
                 }
                 {/* Paso 3: las horas libres de ese día, en comidas y cenas */}
                 { step === 3 &&
